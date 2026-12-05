@@ -13,6 +13,7 @@ import { SPELL_IDS, castSpell } from '../src/skills/Spells';
 import { canTarget } from '../src/combat/Targeting';
 import { addStatus } from '../src/combat/StatusSystem';
 import { nextWaypoint } from '../src/movement/Pathing';
+import { rankCards, UNRANKED, type TierStats } from '../src/ui/cardTiers';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -55,6 +56,32 @@ test('preset decks have 10 unique valid cards', () => {
     assert.equal(new Set(d.cards).size, 10, d.name);
     d.cards.forEach(getCard);
   }
+});
+test('tier list includes unused cards in each type and weights only qualified modes', () => {
+  const stats: TierStats = {
+    since: '2026-12-01',
+    decks: { explore: 90, barrier: 20, pvp: 220 },
+    cards: [
+      { card_id: 'xich', mode: 'explore', appearances: 30, wins: 22, draws: 2, losses: 6, players: 10, delta: 5 },
+      { card_id: 'xich', mode: 'barrier', appearances: 20, wins: 20, draws: 0, losses: 0, players: 12, delta: 10 },
+      { card_id: 'xich', mode: 'pvp', appearances: 120, wins: 40, draws: 1, losses: 59, players: 10, delta: -9.5 },
+    ],
+  };
+  const all = rankCards(stats, 'all', 'all');
+  assert.equal(all.length, CARDS.length);
+  assert.ok(all.filter(({ card }) => card.id !== 'xich').every(({ tier }) => tier === UNRANKED));
+  for (const type of ['shikigami', 'totem', 'spell'] as const) {
+    assert.deepEqual(rankCards(stats, type, 'all').map(({ card }) => card.id),
+      all.filter(({ card }) => card.type === type).map(({ card }) => card.id));
+  }
+  assert.equal(all[0].card.id, 'xich');
+  assert.equal(all[0].tier, 'B');
+  assert.equal(all[0].decks, 330);
+  assert.equal(rankCards(stats, 'all', 'explore')[0].tier, 'S');
+  assert.equal(rankCards(stats, 'all', 'pvp')[0].tier, 'D');
+  assert.ok(rankCards(stats, 'all', 'barrier').every(({ score }) => score === null));
+  stats.cards[0].players = 9;
+  assert.ok(rankCards(stats, 'all', 'explore').every(({ score }) => score === null));
 });
 
 console.log('Rules');

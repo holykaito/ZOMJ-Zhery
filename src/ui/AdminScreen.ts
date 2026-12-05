@@ -9,6 +9,7 @@ import type { AdminOp } from '../core/adminOps';
 import { richHtml } from '../core/richText';
 import { defaultsOf, liveOverrides, applyLive, storeBalance } from '../data/liveBalance';
 import type { CardOverride } from '../data/balance';
+import { CARD_TIERS, MIN_TIER_GAMES, MIN_TIER_PLAYERS, UNRANKED, rankCards, type TierCardFilter, type TierModeFilter, type TierStats } from './cardTiers';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const av = (id: string, cls = 'av') => `<img class="${cls}" src="${cardArtUrl(id)}" alt="" title="${esc(nm(id))}" draggable="false"/>`;
@@ -20,6 +21,9 @@ const TGT: Record<string, string> = { shikigami: 'Thức thần', totem: 'Đại
 const LAY: Record<string, string> = { ground: 'Mặt đất', air: 'Trên không', water: 'Nước' };
 const MOVE: Record<string, string> = { ground: 'Đất', air: 'Bay', water: 'Nước', burrow: 'Đào đất', none: 'Cố định' };
 const MODE: Record<string, string> = { explore: 'Thám hiểm', barrier: 'Phá kết giới', test: 'Thử nghiệm' };
+const TIER_MODES = { all: 'Tổng hợp', explore: 'Thám hiểm', barrier: 'Phá kết giới', pvp: 'PvP' };
+const TIER_TYPES = { all: 'Tất cả thẻ', shikigami: 'Thức thần', totem: 'Đại linh', spell: 'Phép thuật' };
+const tierPercent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 2 });
 
 type U = { user_id: string; username: string | null; is_admin?: boolean; gold: number; saved_at: string | null; created_at?: string | null };
 
@@ -34,7 +38,10 @@ export class AdminPanel {
   private sel: U | null = null;
   private matches: any[] | null = null;
   private stats: { ov: any; cards: any[]; pairs: any[] } | null = null;
-  private sTab: 'win' | 'use' | 'combo' = 'win';
+  private sTab: 'win' | 'use' | 'combo' | 'tier' = 'win';
+  private tierType: TierCardFilter = 'all';
+  private tierMode: TierModeFilter = 'all';
+  private tierStats?: TierStats | 'loading' | 'error';
   private comboN = 2;
   private combos: Record<number, any[]> = {};
   private mTab: 'explore' | 'barrier' | 'pvp' = 'explore';
@@ -288,7 +295,7 @@ export class AdminPanel {
     const total = Number(ov.matches_total) || 0;
     const cell = (k: string, v: unknown) => `<div class="pf"><span class="muted small">${k}</span><b class="num">${v ?? 0}</b></div>`;
     const bar = (w: number, g: number) => `<span class="adm-bar"><i style="width:${Math.min(100, pct(w, g))}%"></i></span><b class="num">${pct(w, g)}%</b>`;
-    const tabs = `<div class="seg adm-tabs">${([['win', 'Tỉ lệ thắng'], ['use', 'Tỉ lệ dùng'], ['combo', 'Dùng cùng']] as const).map(([k, l]) => `<button class="${this.sTab === k ? 'on' : ''}" data-action="adm-stab" data-v="${k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg adm-tabs adm-tier-filters">${([['win', 'Tỉ lệ thắng'], ['use', 'Tỉ lệ dùng'], ['combo', 'Dùng cùng'], ['tier', 'Tier list']] as const).map(([k, l]) => `<button class="${this.sTab === k ? 'on' : ''}" data-action="adm-stab" data-v="${k}">${l}</button>`).join('')}</div>`;
     let body = '';
     if (this.sTab === 'win') {
       const list = [...s.cards].sort((a, b) => pct(b.wins, b.games) - pct(a.wins, a.games) || b.games - a.games);
@@ -296,6 +303,8 @@ export class AdminPanel {
     } else if (this.sTab === 'use') {
       const list = [...s.cards].sort((a, b) => b.games - a.games);
       body = `<b>Tỉ lệ dùng (số trận có thẻ / tổng ${total} trận)</b>${list.length ? list.map((c) => `<div class="adm-card"><span class="nmx">${av(c.card_id)} ${esc(nm(c.card_id))}</span><span class="muted small num">${c.games} trận</span>${bar(c.games, total)}</div>`).join('') : '<div class="muted small">Chưa có dữ liệu.</div>'}`;
+    } else if (this.sTab === 'tier') {
+      body = this.tierView();
     } else {
       const list = this.combos[this.comboN];
       body = `<div class="row"><b class="grow">Thẻ hay dùng cùng nhau</b><div class="seg adm-tabs">${[1, 2, 3].map((n) => `<button class="${this.comboN === n ? 'on' : ''}" data-action="adm-combo" data-v="${n}">${n} thẻ</button>`).join('')}</div></div>
@@ -304,6 +313,34 @@ export class AdminPanel {
     }
     return `<div class="panel">${head}<div class="pfgrid">${cell('Người chơi', ov.players)}${cell('Tổng số trận', ov.matches_total)}${cell('Trận 24 giờ', ov.matches_24h)}${cell('Đang chơi 24 giờ', ov.active_24h)}</div></div>
       <div class="panel">${tabs}${body}</div>`;
+  }
+
+  private tierView() {
+    const buttons = (labels: Record<string, string>, selected: string, action: string, group: string) =>
+      `<div class="seg adm-tier-filters" role="group" aria-label="${group}">${Object.entries(labels).map(([id, label]) =>
+        `<button class="${id === selected ? 'on' : ''}" data-action="${action}" data-v="${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}</div>`;
+    const filters = buttons(TIER_TYPES, this.tierType, 'adm-tier-type', 'Loại thẻ') +
+      buttons(TIER_MODES, this.tierMode, 'adm-tier-mode', 'Chế độ đấu');
+    const stats = this.tierStats;
+    if (!stats || stats === 'loading') return filters + '<div class="muted small" role="status">Đang tải tier list…</div>';
+    if (stats === 'error') return filters + '<div class="muted small" role="status">Không tải được tier list. Kiểm tra phase10-admin-card-tiers.sql trên Supabase rồi bấm Làm mới.</div>';
+
+    const cards = rankCards(stats, this.tierType, this.tierMode);
+    const groups = CARD_TIERS.map((tier) => {
+      const group = cards.filter((row) => row.tier === tier);
+      if (!group.length) return '';
+      const items = group.map(({ card, rows, score, decks, qualified }) => {
+        const appearances = rows.reduce((sum, row) => sum + row.appearances, 0);
+        return `<div class="adm-tier-card"><span>${av(card.id)} <b>${esc(card.name)}</b></span>
+          <span class="num">${score === null ? '' : tierPercent.format(score / 100)}</span>
+          <span class="muted small adm-tier-summary">${decks ? `${tierPercent.format(appearances / decks)} xuất hiện · ` : ''}${appearances} lượt trong bộ bài</span>
+          ${rows.map((r) => `<span class="muted small adm-tier-summary">${TIER_MODES[r.mode]} · ${r.wins} thắng, ${r.draws} hòa, ${r.losses} thua · ${r.players} người${qualified.includes(r) ? '' : ' · chưa đủ mẫu'}</span>`).join('')}
+        </div>`;
+      }).join('');
+      return `<section class="adm-tier-group"><h3>${tier === UNRANKED ? tier : `Tier ${tier}`} <small class="muted">(${group.length})</small></h3><div class="adm-tier-grid">${items}</div></section>`;
+    }).join('');
+    const since = new Date(stats.since).toLocaleDateString('vi-VN');
+    return `${filters}<div class="muted small">Dữ liệu từ ${since} · ${cards.length} thẻ. Mỗi chế độ cần ít nhất ${MIN_TIER_GAMES} trận tính điểm từ ${MIN_TIER_PLAYERS} người chơi. Điểm tổng hợp lấy trung bình các chế độ đủ mẫu.</div>${groups}`;
   }
 
   // ---- actions
@@ -367,8 +404,14 @@ export class AdminPanel {
       else if (a === 'adm-pick') { this.f.confirm = ''; this.f.warn = ''; this.sel = this.users.find((u) => u.user_id === el.dataset.id) ?? null; this.matches = null; this.ucards = null;
         if (this.sel) { const id = this.sel.user_id; this.redraw(); const [m, c] = await Promise.all([cloud.adminRpc('admin_user_matches', { target: id }).catch(() => []), cloud.adminRpc('admin_user_cards', { target: id }).catch(() => ({}))]); if (this.sel?.user_id === id) { this.matches = m; this.ucards = c; } } }
       else if (a === 'adm-back') this.sel = null;
-      else if (a === 'adm-stats') { this.combos = {}; await this.loadStats(); await this.loadCombo(); }
-      else if (a === 'adm-stab') { this.sTab = el.dataset.v as any; if (this.sTab === 'combo') await this.loadCombo(); }
+      else if (a === 'adm-stats') { this.combos = {}; await Promise.all([this.loadStats(), this.loadCombo(), this.sTab === 'tier' ? this.loadTierStats() : Promise.resolve()]); }
+      else if (a === 'adm-stab') {
+        this.sTab = el.dataset.v as AdminPanel['sTab'];
+        if (this.sTab === 'combo') await this.loadCombo();
+        if (this.sTab === 'tier' && this.tierStats === undefined) await this.loadTierStats();
+      }
+      else if (a === 'adm-tier-type') this.tierType = el.dataset.v as TierCardFilter;
+      else if (a === 'adm-tier-mode') this.tierMode = el.dataset.v as TierModeFilter;
       else if (a === 'adm-combo') { this.comboN = Number(el.dataset.v); await this.loadCombo(); }
       else if (a === 'adm-mtab') this.mTab = el.dataset.v as any;
       else if (a === 'adm-mhrs') this.mHours = Number(el.dataset.v);
@@ -413,6 +456,12 @@ export class AdminPanel {
   }
   private async loadAnn() { this.ann = await cloud.fetchAnnouncement(); }
   private async loadCombo() { const n = this.comboN; if (!this.combos[n]) this.combos[n] = (await cloud.adminRpc('admin_combo_stats', { sz: n, min_games: 2 }).catch(() => [])) ?? []; }
+  private async loadTierStats() {
+    if (this.tierStats === 'loading') return;
+    this.tierStats = 'loading';
+    this.redraw();
+    this.tierStats = await cloud.adminRpc<TierStats>('admin_card_tiers').catch(() => 'error' as const);
+  }
   /** Wrap the selected text of the announcement box in markup. */
   private format(k: string) {
     const ta = document.querySelector<HTMLTextAreaElement>('textarea[data-k="ann"]');

@@ -92,6 +92,6 @@ Check sync with `npx tsx scripts/diag/pvp-sync.ts`.
 
 **Excel balance flow:** `data/ZOMJ_Cards.xlsx` is the designer's (Toàn's) editable source. Flow: edit/receive xlsx -> `npm run import-cards -- path/to.xlsx` (use `--dry` first) -> merges diffs into `src/data/balance.json` (applied over defaults in `cards.ts`/`config.ts`) -> `npm test` -> `npm run export-cards` to rewrite the workbook. Adding cards/skills/columns is a code change (`scripts/cardSheet.ts`).
 
-**Backend:** Supabase free tier (accounts, cloud save, leaderboard, card-request board, PvP matchmaking/results, admin). Schema/RPCs are in `supabase/*.sql`; run in order: phase1, 1b, 1c, 1d, 2, 3, 4, 5, 6, 7, 8-admin-manage, 8-admin-users, 9-admin-v114. The publishable (anon) key is meant to be public; never commit service-role keys.
+**Backend:** Supabase free tier (accounts, cloud save, leaderboard, card-request board, PvP matchmaking/results, admin). Schema/RPCs are in `supabase/*.sql`; run in order: phase1, 1b, 1c, 1d, 2, 3, 4, 5, 6, 7, 8-admin-manage, 8-admin-users, 9-admin-v114, 10-admin-card-tiers. The publishable (anon) key is meant to be public; never commit service-role keys.
 
 **Conventions:** UI text is Vietnamese. Keep changes small and run tests. Art sources are in `art-src/` (map sheets, portraits); `scripts/build-map-assets.py` regenerates map WebP.
