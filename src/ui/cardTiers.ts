@@ -25,7 +25,7 @@ export interface TierStats {
 // Tier = share of cards ranked above: top 10% S, next 20% A, 30% B, 20% C, 12% D, rest E.
 const cutoffs = [['S', 0.1], ['A', 0.3], ['B', 0.6], ['C', 0.8], ['D', 0.92], ['E', Infinity]] as const;
 export const CARD_TIERS = cutoffs.map(([tier]) => tier);
-export const TIER_EFFECT_WEIGHT = 0.5;
+export const TIER_EFFECT_WEIGHT = 0.4;
 
 /** Fraction of values strictly below v plus half the ties (0..1). */
 const percentile = (values: number[], v: number) => {
