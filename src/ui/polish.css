@@ -127,7 +127,8 @@
 .bar-pts b { font: 600 19px Oswald, sans-serif; color: #9f3434; }
 .bar-deck { grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .bar-deck img { border-radius: 5px; box-shadow: 0 0 0 1.25px #22120f, 0 0 0 2.25px #c9a57c; }
-.bar-deck.def { margin-top: 8px; }
+.bar-deck.def { grid-template-columns: repeat(5, minmax(0, 38px)); justify-content: center; gap: 6px; margin-top: 8px; }
+@media (min-width: 520px) { .bar-deck.def { grid-template-columns: repeat(10, minmax(0, 38px)); } }
 .bar-card .btn { align-self: stretch; justify-content: center; }
 @media (max-width: 520px) { .bz-hero { padding: 10px 12px; gap: 10px; } .bz-pts b { font-size: 32px; } .bz-rgrid { gap: 5px; } .bz-rw > span { font-size: 12.5px; } }
 
@@ -250,6 +251,7 @@ body.dragging-card * { touch-action: none; }
 /* v94: PvP deck centred, profile favourites in a row */
 .pvp-deck { padding: 6px 0 0 !important; margin: 0 !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px !important; width: 100%; box-sizing: border-box; }
 .pvp-deck .slotwrap { min-width: 0; }
+.pvp-deck-picker button:disabled { opacity: .65; cursor: default; }
 .pf-hero { flex-direction: column !important; }
 .pf-favs { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid rgba(90,58,48,.25); padding-top: 8px; width: 100%; flex-direction: row !important; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .pf-favs .pf-fav { flex-direction: row !important; flex: 1; justify-content: center; }

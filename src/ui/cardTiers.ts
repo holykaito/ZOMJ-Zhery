@@ -4,8 +4,6 @@ import type { CardType } from '../data/types';
 export type TierMode = 'explore' | 'barrier' | 'pvp';
 export type TierCardFilter = CardType | 'all';
 export type TierModeFilter = TierMode | 'all';
-export const MIN_TIER_GAMES = 30;
-export const MIN_TIER_PLAYERS = 10;
 
 export interface TierCardStats {
   card_id: string;
@@ -24,9 +22,8 @@ export interface TierStats {
   cards: TierCardStats[];
 }
 
-const cutoffs = [['S', 56], ['A', 53], ['B', 47], ['C', 44], ['D', -Infinity]] as const;
-export const UNRANKED = 'Chưa đủ dữ liệu';
-export const CARD_TIERS = [...cutoffs.map(([tier]) => tier), UNRANKED];
+const cutoffs = [['S', 58], ['A', 54], ['B', 50], ['C', 46], ['D', 42], ['E', -Infinity]] as const;
+export const CARD_TIERS = cutoffs.map(([tier]) => tier);
 
 export function rankCards(stats: TierStats, type: TierCardFilter, mode: TierModeFilter) {
   const statsByCard = new Map<string, TierCardStats[]>();
@@ -37,13 +34,13 @@ export function rankCards(stats: TierStats, type: TierCardFilter, mode: TierMode
     statsByCard.set(row.card_id, rows);
   }
   return CARDS.filter((card) => type === 'all' || card.type === type).map((card) => {
-    const rows = statsByCard.get(card.id) ?? [];
-    const qualified = rows.filter((r) => r.wins + r.draws + r.losses >= MIN_TIER_GAMES && r.players >= MIN_TIER_PLAYERS);
-    // Each qualified mode gets the same weight. Twenty neutral results shrink each estimate toward 50.
-    const score = qualified.length
-      ? 50 + 100 * qualified.reduce((sum, r) => sum + r.delta / (r.wins + r.draws + r.losses + 20), 0) / qualified.length
-      : null;
-    const tier = score === null ? UNRANKED : cutoffs.find(([, min]) => score >= min)![0];
+    const estimates = (statsByCard.get(card.id) ?? []).flatMap((r) => {
+      const games = r.wins + r.draws + r.losses;
+      // Shrink estimates toward 50, with extra weight for the baseline if few players used the card.
+      return games ? [r.delta / (games + 20 + 3 * Math.max(0, 10 - r.players))] : [];
+    });
+    const score = estimates.length ? 50 + 100 * estimates.reduce((sum, delta) => sum + delta, 0) / estimates.length : 50;
+    const tier = cutoffs.find(([, min]) => score >= min)![0];
     return { card, tier, score };
-  }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.card.name.localeCompare(b.card.name, 'vi'));
+  }).sort((a, b) => b.score - a.score || a.card.name.localeCompare(b.card.name, 'vi'));
 }

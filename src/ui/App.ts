@@ -88,8 +88,16 @@ export class App {
     installTips();
     setTimeout(() => preloadArt(Object.values(CHEST_ART).flatMap((c) => [c.closed, c.open])), 400);
     cloud.onPulled(() => { if (this.screen !== 'battle' && this.screen !== 'result') this.rerender(); });
-    cloud.onCloudChange(() => { if (['account', 'profile', 'menu', 'admin'].includes(this.screen)) this.rerender(); });
+    cloud.onCloudChange(() => this.onCloudChange());
     void cloud.initCloud();
+    const refreshStatus = () => {
+      if (document.hidden) return;
+      void cloud.refreshGameStatus();
+      if (this.screen === 'admin') void this.admin.refreshPresence(this.root);
+    };
+    refreshStatus();
+    window.setInterval(refreshStatus, 10000);
+    document.addEventListener('visibilitychange', refreshStatus);
     void this.refreshBalance();
     root.addEventListener('input', (e) => {
       const el = e.target as HTMLInputElement;
@@ -137,6 +145,38 @@ export class App {
     setTimeout(() => void online.claim(), 4000);
   }
 
+  private maintenanceShown = false;
+
+  private maintenanceBlocked() {
+    const { maintenance, isAdmin, status } = cloud.cloudState();
+    return maintenance === true && !isAdmin && status !== 'out';
+  }
+
+  private onCloudChange() {
+    const blocked = this.maintenanceBlocked();
+    if (blocked !== this.maintenanceShown) {
+      this.maintenanceShown = blocked;
+      if (blocked) {
+        clearTimeout(this.pvTimer);
+        if (this.pv.phase === 'search') void pvp.leave();
+        this.pv.phase = 'idle';
+        this.tutDone();
+        this.cancelDrag();
+        this.stopBattle();
+        setPerspective(0);
+        this.detailId = null;
+        this.pfModal = null;
+        this.loot = null;
+      }
+      const needsLogin = !blocked && cloud.cloudState().status !== 'user';
+      if (needsLogin) this.acc.gate = true;
+      this.show(needsLogin ? 'account' : 'menu');
+      if (!blocked && !needsLogin) this.checkTutorial();
+      return;
+    }
+    if (!blocked && ['account', 'profile', 'menu', 'admin'].includes(this.screen)) this.rerender();
+  }
+
   // ------------------------------------------------------------------ tutorial
   private tut: Tutorial | null = null;
   private tutAsked = false;
@@ -146,7 +186,7 @@ export class App {
     this.tutAsked = true;
     const t0 = Date.now();
     const tick = () => {
-      if (this.screen !== 'menu' && this.screen !== 'account') { this.tutAsked = false; return; }
+      if (this.maintenanceBlocked() || (this.screen !== 'menu' && this.screen !== 'account')) { this.tutAsked = false; return; }
       const synced = !!cloud.cloudState().syncedAt || Date.now() - t0 > 4000;
       if (!synced) { setTimeout(tick, 250); return; }
       const s = load();
@@ -291,6 +331,7 @@ export class App {
   }
 
   private show(s: Screen) {
+    if (this.maintenanceBlocked()) s = 'menu';
     this.screen = s;
     const inBattle = s === 'battle';
     this.gameEl.classList.toggle('hidden', !inBattle && s !== 'result');
@@ -300,14 +341,17 @@ export class App {
     this.root.innerHTML = this.render();
     this.modalAnim = false;
     this.root.scrollTop = 0;
+    if (this.maintenanceBlocked()) this.root.querySelector<HTMLElement>('.maintenance-dialog')?.focus();
     if (s === 'result') requestAnimationFrame(() => celebrateRewards(this.root));
   }
 
   private rerender() {
+    const maintenanceFocused = this.root.querySelector('.maintenance-dialog') === document.activeElement;
     const y = this.root.querySelector('.scroll')?.scrollTop ?? 0;
     const ry = this.root.scrollTop, wy = window.scrollY, by = document.scrollingElement?.scrollTop ?? 0;
     if (!this.drag?.ghost) document.querySelectorAll('.drag-ghost').forEach((g) => g.remove());
     this.root.innerHTML = this.render();
+    if (maintenanceFocused) this.root.querySelector<HTMLElement>('.maintenance-dialog')?.focus();
     this.modalAnim = false;
     const sc = this.root.querySelector('.scroll');
     if (sc) sc.scrollTop = y;
@@ -327,6 +371,10 @@ export class App {
   }
 
   private render(): string {
+    if (this.maintenanceBlocked()) return `<div class="maintenance-menu" inert>${this.menu()}</div>
+      <div class="modal maintenance-overlay"><section class="sheet maintenance-dialog" role="alertdialog" aria-modal="true" aria-labelledby="maintenance-title" aria-describedby="maintenance-message" tabindex="-1">
+        <h2 id="maintenance-title">Đang bảo trì</h2><p id="maintenance-message">Game sẽ tự mở lại khi kết thúc bảo trì.</p>
+      </section></div>`;
     switch (this.screen) {
       case 'menu': return this.menu();
       case 'deck': return this.deckBuilder();
@@ -1116,6 +1164,7 @@ export class App {
     else if (a === 'acc-local') await cloud.resolveConflict(false);
     else if (a === 'acc-out') { await cloud.signOut(); this.acc.confirmOut = false; this.acc.p = ''; this.acc.gate = true; this.show('account'); return; }
     if (cloud.cloudState().status !== 'out' && !cloud.cloudState().msg) this.acc.p = '';
+    if (a === 'acc-login' || a === 'acc-reg' || a === 'acc-up') void cloud.refreshGameStatus();
     if (this.acc.gate && cloud.cloudState().status !== 'out' && !cloud.cloudState().conflict) { this.acc.gate = false; this.show('menu'); this.checkTutorial(); return; }
     this.rerender();
   }
@@ -1187,7 +1236,9 @@ export class App {
     const body = !cloud.cloudState().username ? '<div class="panel center muted">Cần đăng nhập tài khoản để chơi PvP.</div>' : `
       <div class="panel"><b>Điểm PvP</b><div class="rstats"><div><span>Điểm</span><b class="num">${pv.rating?.rating ?? '…'}</b></div><div><span>Trận</span><b class="num">${pv.rating?.games ?? 0}</b></div><div><span>Thắng</span><b class="num">${pv.rating?.wins ?? 0}</b></div></div>
       </div>
-      <div class="panel"><b>Bộ bài: ${esc(deck.name)}</b><div class="deck-grid pvp-deck">${deck.cards.map((id) => `<div class="slotwrap">${this.cardTile(id, { action: 'detail', showName: true })}</div>`).join('')}</div>
+      <div class="panel"><b>Bộ bài: ${esc(deck.name)}</b>
+        <div class="seg pvp-deck-picker" role="group" aria-label="Chọn bộ bài PvP">${d.decks.map((_deck, i) => `<button type="button" class="${i === d.activeDeck ? 'on' : ''}" data-action="pvp-deck" data-i="${i}" aria-label="Bộ bài ${i + 1}" aria-pressed="${i === d.activeDeck}" ${pv.phase === 'idle' ? '' : 'disabled'}>${i + 1}</button>`).join('')}</div>
+        <div class="deck-grid pvp-deck">${deck.cards.map((id) => `<div class="slotwrap">${this.cardTile(id, { action: 'detail', showName: true })}</div>`).join('')}</div>
       </div>
       ${pv.phase === 'idle' ? '<button class="btn primary" data-action="pvp-find"><span>Tìm đối thủ</span></button>'
         : pv.phase === 'search' ? `<div class="panel center"><b>Đang tìm đối thủ… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
@@ -1202,25 +1253,44 @@ export class App {
   }
 
   private pvpFind() {
+    if (this.screen !== 'pvp' || this.pv.phase !== 'idle') return;
     void this.refreshBalance();
     const d = load(), deck = activeDeck().cards.slice();
     if (deck.length !== 10) { this.pv.msg = 'Bộ bài phải đủ 10 thẻ.'; this.rerender(); return; }
     const lv = deck.map((id) => d.collection[id].level);
     this.pv = { ...this.pv, phase: 'search', since: Date.now(), msg: '' };
     this.rerender();
+    const search = this.pv;
+    const searching = () => this.pv === search && search.phase === 'search' && this.screen === 'pvp';
     const tick = async () => {
-      if (this.pv.phase !== 'search' || this.screen !== 'pvp') return;
+      if (!searching()) return;
       try {
         const m = await pvp.poll(deck, lv, playerLevel());
-        if (this.pv.phase !== 'search') return;
-        if (m) { this.pv = { ...this.pv, phase: 'found', opp: `${m.oppName} (cấp ${m.oppLevel})` }; this.rerender(); setTimeout(() => this.startPvp(m), 1400); return; }
-      } catch (e) { this.pv.msg = 'Chưa kết nối được (đã chạy phase3-pvp.sql chưa?).'; this.pv.phase = 'idle'; this.rerender(); return; }
-      if (this.screen === 'pvp') { this.rerender(); this.pvTimer = window.setTimeout(tick, 2000); }
+        if (!searching()) return;
+        if (m) {
+          const found = this.pv = { ...this.pv, phase: 'found', opp: `${m.oppName} (cấp ${m.oppLevel})` };
+          this.rerender();
+          this.pvTimer = window.setTimeout(() => {
+            if (this.screen === 'pvp' && this.pv === found) this.startPvp(m);
+          }, 1400);
+          return;
+        }
+      } catch {
+        if (searching()) {
+          search.msg = 'Chưa kết nối được (đã chạy phase3-pvp.sql chưa?).';
+          search.phase = 'idle';
+          this.rerender();
+        }
+        return;
+      }
+      this.rerender();
+      this.pvTimer = window.setTimeout(tick, 2000);
     };
     void tick();
   }
 
   private startPvp(m: pvp.PvpMatch) {
+    if (this.maintenanceBlocked()) return;
     const mode: Mode = { kind: 'pvp', oppName: m.oppName };
     this.mode = mode;
     const me = m.side, d = load();
@@ -1261,6 +1331,7 @@ export class App {
 
   // ------------------------------------------------------------------ battle
   private startBattle(mode: Mode = this.mode) {
+    if (this.maintenanceBlocked()) return;
     this.mode = mode;
     setPerspective(0);
     const d = load();
@@ -1335,7 +1406,7 @@ export class App {
 
   // ------------------------------------------------------------------ events
   private onClick(e: Event) {
-    if (this.justDragged) return;
+    if (this.justDragged || this.maintenanceBlocked()) return;
     // tapping a role / type icon on a touch screen only shows its name
     if ((e.target as HTMLElement).closest('.card .tico, .card .rico') && window.matchMedia('(pointer: coarse)').matches) return;
     const el = (e.target as HTMLElement).closest('[data-action]') as HTMLElement | null;
@@ -1520,7 +1591,7 @@ export class App {
       case 'pf-fav': { const pr = (d.profile ??= {}); const f = (pr.favs ??= []); const i = f.indexOf(el.dataset.id!); if (i >= 0) f.splice(i, 1); else if (f.length < 3) f.push(el.dataset.id!); save(); void online.pushRank(true); this.rerender(); return; }
       case 'pf-avatar-clear': if (d.profile) { delete d.profile.avatar; save(); void online.pushRank(true); } this.rerender(); return;
       case 'ann-toggle': if (this.ann) { if (this.annMin()) localStorage.removeItem('zomj-ann-min'); else localStorage.setItem('zomj-ann-min', String(this.ann.id)); this.rerender(); } return;
-      case 'adm-tier-type': case 'adm-tier-mode':
+      case 'adm-tier-type': case 'adm-tier-mode': case 'adm-maintenance':
       case 'adm-stab': case 'adm-combo': case 'adm-mtab': case 'adm-mhrs': case 'adm-fmt': case 'adm-ann-post': case 'adm-ann-clear': case 'adm-tab': case 'adm-find': case 'adm-more': case 'adm-row': case 'adm-row-do': case 'adm-row-cancel': case 'adm-warn': case 'adm-wipe': case 'adm-delete': case 'adm-pick': case 'adm-back': case 'adm-stats': case 'adm-matches': case 'adm-op': case 'adm-bulk': case 'adm-ce-row': case 'adm-bless-load': case 'adm-bless-ok': case 'adm-bless-no': case 'adm-bless-all': case 'adm-ce-save': case 'adm-ce-reset': void this.admin.handle(a, el); return;
       case 'acc-tab': this.acc.tab = el.dataset.v as 'login' | 'reg'; cloud.cloudState().msg = ''; this.rerender(); return;
       case 'acc-out-ask': this.acc.confirmOut = true; this.rerender(); return;
@@ -1620,12 +1691,18 @@ export class App {
       case 'tut-go': this.beginTutorial(); return;
       case 'tut-skip': d.tutorialDone = true; save(); this.show('menu'); return;
       case 'tut-replay': this.beginTutorial(); return;
-      case 'deck-tab':
-        d.activeDeck = Number(el.dataset.i);
+      case 'pvp-deck':
+        if (this.screen !== 'pvp' || this.pv.phase !== 'idle') return;
+        // Both screens select the same saved active deck.
+      case 'deck-tab': {
+        const i = Number(el.dataset.i);
+        if (!Number.isInteger(i) || !d.decks[i]) return;
+        d.activeDeck = i;
         save();
         this.deckSel = { slot: null, pick: null };
         this.rerender();
         return;
+      }
       case 'deck-slot': {
         const i = Number(el.dataset.i);
         if (this.deckSel.pick) {

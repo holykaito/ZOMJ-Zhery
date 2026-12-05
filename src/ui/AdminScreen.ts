@@ -9,7 +9,7 @@ import type { AdminOp } from '../core/adminOps';
 import { richHtml } from '../core/richText';
 import { defaultsOf, liveOverrides, applyLive, storeBalance } from '../data/liveBalance';
 import type { CardOverride } from '../data/balance';
-import { CARD_TIERS, MIN_TIER_GAMES, MIN_TIER_PLAYERS, UNRANKED, rankCards, type TierCardFilter, type TierModeFilter, type TierStats } from './cardTiers';
+import { CARD_TIERS, rankCards, type TierCardFilter, type TierModeFilter, type TierStats } from './cardTiers';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const av = (id: string, cls = 'av', alt = '') => `<img class="${cls}" src="${cardArtUrl(id)}" alt="${esc(alt)}" title="${esc(nm(id))}" draggable="false"/>`;
@@ -25,6 +25,8 @@ const TIER_MODES = { all: 'Tổng hợp', explore: 'Thám hiểm', barrier: 'Ph�
 const TIER_TYPES = { all: 'Tất cả thẻ', shikigami: 'Thức thần', totem: 'Đại linh', spell: 'Phép thuật' };
 
 type U = { user_id: string; username: string | null; is_admin?: boolean; gold: number; saved_at: string | null; created_at?: string | null };
+type AdminMatch = { created_at: string; mode: string; result: 'win' | 'lose' | 'draw'; secs: number | null; deck: string[]; opp_deck?: string[] | null };
+const presenceLabel = { online: 'Đang hoạt động', offline: 'Offline', unknown: 'Chưa rõ' };
 
 export class AdminPanel {
   private tab: 'users' | 'stats' | 'cards' | 'bulk' | 'bless' = 'users';
@@ -34,8 +36,9 @@ export class AdminPanel {
   private usersTotal = 0;
   private usersLoaded = false;
   private users: U[] = [];
+  private onlineUsers: Set<string> | null = null;
   private sel: U | null = null;
-  private matches: any[] | null = null;
+  private matches: AdminMatch[] | null = null;
   private stats: { ov: any; cards: any[]; pairs: any[] } | null = null;
   private sTab: 'win' | 'use' | 'combo' | 'tier' = 'win';
   private tierType: TierCardFilter = 'all';
@@ -178,12 +181,18 @@ export class AdminPanel {
       void this.loadUsers(true).catch((e) => { this.msg = cloud.adminErr(e); this.usersLoaded = true; }).finally(() => { this.loadingUsers = false; this.redraw(); });
     }
     const tabs = `<div class="seg adm-tabs"><button class="${this.tab === 'users' ? 'on' : ''}" data-action="adm-tab" data-v="users">Người chơi</button><button class="${this.tab === 'bulk' ? 'on' : ''}" data-action="adm-tab" data-v="bulk">Hàng loạt</button><button class="${this.tab === 'cards' ? 'on' : ''}" data-action="adm-tab" data-v="cards">Dữ liệu thẻ</button><button class="${this.tab === 'bless' ? 'on' : ''}" data-action="adm-tab" data-v="bless">Xăm cầu phúc${this.bless?.length ? ` (${this.bless.length})` : ''}</button><button class="${this.tab === 'stats' ? 'on' : ''}" data-action="adm-tab" data-v="stats">Thống kê</button></div>`;
-    return `<div class="screen">${header}<div class="scroll pad profile adm">${tabs}${this.tab === 'users' ? (this.sel ? this.detail() : this.list()) : this.tab === 'bulk' ? this.bulk() : this.tab === 'cards' ? this.cardsView() : this.tab === 'bless' ? this.blessView() : this.statsView()}
+    const maintenance = cloud.cloudState().maintenance;
+    const maintenanceBar = `<div class="panel row adm-maintenance"><span class="grow muted small">${maintenance === null ? 'Bảo trì cần phase11 trên Supabase' : maintenance ? 'Đang bảo trì' : 'Game đang mở'}</span>
+      <button type="button" class="btn sm ${maintenance ? 'primary' : 'danger'}" data-action="adm-maintenance" ${this.busy || maintenance === null ? 'disabled' : ''}>${maintenance ? 'Kết thúc bảo trì' : 'Bảo trì'}</button></div>`;
+    return `<div class="screen">${header}<div class="scroll pad profile adm">${maintenanceBar}${tabs}${this.tab === 'users' ? (this.sel ? this.detail() : this.list()) : this.tab === 'bulk' ? this.bulk() : this.tab === 'cards' ? this.cardsView() : this.tab === 'bless' ? this.blessView() : this.statsView()}
       ${this.msg ? `<div class="panel accmsg">${esc(this.msg)}</div>` : ''}</div></div>`;
   }
 
   // ---- Người chơi
   private rowAct: { id: string; kind: 'warn' | 'wipe' | 'delete' } | null = null;
+  private presenceOf(id: string) {
+    return this.onlineUsers ? (this.onlineUsers.has(id) ? 'online' : 'offline') : 'unknown';
+  }
   private userRow(u: U, fmt: (t?: string | null) => string) {
     const locked = u.user_id === cloud.myUid() || !!u.is_admin;
     const act = this.rowAct?.id === u.user_id ? this.rowAct.kind : null;
@@ -192,8 +201,10 @@ export class AdminPanel {
       ? `<div class="row adm-rowact">${this.inp('warn', 'Lý do cảnh báo', 'grow')}<button class="btn sm primary" data-action="adm-row-do" data-id="${u.user_id}">Gửi</button><button class="btn sm" data-action="adm-row-cancel">Hủy</button></div>`
       : `<div class="adm-rowact"><b>${act === 'wipe' ? 'Xóa toàn bộ dữ liệu chơi' : 'Xóa hẳn tài khoản'} của ${esc(u.username ?? 'khách')}? Không thể hoàn tác.</b>
         <div class="row"><button class="btn sm danger" data-action="adm-row-do" data-id="${u.user_id}">Xác nhận xóa</button><button class="btn sm" data-action="adm-row-cancel">Hủy</button></div></div>`;
+    const presence = this.presenceOf(u.user_id);
     return `<div class="adm-userrow"><button class="adm-user" data-action="adm-pick" data-id="${u.user_id}">
-      <span>${esc(u.username ?? 'khách')}${u.is_admin ? ' <i>(admin)</i>' : ''}${u.user_id === cloud.myUid() ? ' <i>(bạn)</i>' : ''}<small class="muted"> · lưu ${fmt(u.saved_at)}</small></span><b class="num">${COIN} ${u.gold}</b></button>${btns}${panel}</div>`;
+      <span>${esc(u.username ?? 'khách')}${u.is_admin ? ' <i>(admin)</i>' : ''}${u.user_id === cloud.myUid() ? ' <i>(bạn)</i>' : ''}<small class="muted"> · lưu ${fmt(u.saved_at)}</small>
+        <small class="adm-presence" data-presence-id="${u.user_id}" data-status="${presence}">${presenceLabel[presence]}</small></span><b class="num">${COIN} ${u.gold}</b></button>${btns}${panel}</div>`;
   }
 
   private list() {
@@ -248,33 +259,40 @@ export class AdminPanel {
   private matchPanels() {
     if (!this.matches) return `<div class="panel"><b>Trận gần đây</b><div class="muted small">Đang tải...</div></div>`;
     const since = Date.now() - this.mHours * 3600e3;
-    const ms = this.matches.filter((m: any) => new Date(m.created_at).getTime() >= since);
-    const row = (m: any, label: string) => `<div class="adm-match r-${m.result}"><span>${RES[m.result] ?? m.result} · ${esc(label)}${m.secs ? ` · ${Math.floor(m.secs / 60)}:${String(m.secs % 60).padStart(2, '0')}` : ''}</span><span class="muted small">${new Date(m.created_at).toLocaleString('vi-VN')}</span><div class="avrow">${(m.deck as string[]).map((c) => av(c)).join('')}</div></div>`;
-    const kind = (m: any) => String(m.mode).split('|')[0];
-    const part = (k: string) => ms.filter((m: any) => kind(m) === k);
+    const ms = this.matches.filter((m) => new Date(m.created_at).getTime() >= since);
+    const team = (title: string, deck?: string[] | null) => `<section><b>${title}</b>
+      ${deck?.length ? `<div class="adm-team-cards">${deck.map((id) => {
+        const card = CARDS.find((c) => c.id === id);
+        return `<div>${card ? av(id) : ''}<span>${esc(card?.name ?? id)}</span></div>`;
+      }).join('')}</div>` : '<div class="muted small">Chưa có bộ bài được ghi lại.</div>'}</section>`;
+    const row = (m: AdminMatch, label: string) => `<details class="adm-match r-${m.result}"><summary>
+      <b>${RES[m.result]} · ${esc(label)}${m.secs ? ` · ${Math.floor(m.secs / 60)}:${String(m.secs % 60).padStart(2, '0')}` : ''}</b>
+      <small class="muted">${new Date(m.created_at).toLocaleString('vi-VN')}</small></summary>
+      <div class="adm-match-teams">${team('Bộ bài người chơi', m.deck)}${team('Bộ bài đối thủ', m.opp_deck)}</div></details>`;
+    const part = (k: string) => ms.filter((m) => m.mode.split('|')[0] === k);
     const cnt = (k: string) => part(k).length;
     const HRS: [number, string][] = [[1, '1 giờ'], [6, '6 giờ'], [24, '24 giờ'], [72, '3 ngày']];
-    const sec = (_title: string, list: any[], label: (m: any) => string) => {
+    const sec = (list: AdminMatch[], label: (m: AdminMatch) => string) => {
       const w = list.filter((m) => m.result === 'win').length;
       return `<div class="panel"><div class="row"><b class="grow">Trận gần đây</b><span class="muted small">${list.length} trận · thắng ${w}</span></div>
         <div class="seg adm-tabs">${(['explore', 'barrier', 'pvp'] as const).map((k) => `<button class="${this.mTab === k ? 'on' : ''}" data-action="adm-mtab" data-v="${k}">${k === 'explore' ? 'Thám hiểm' : k === 'barrier' ? 'Kết giới' : 'PvP'} (${cnt(k)})</button>`).join('')}</div>
         <div class="seg adm-tabs">${HRS.map(([h, l]) => `<button class="${this.mHours === h ? 'on' : ''}" data-action="adm-mhrs" data-v="${h}">${l}</button>`).join('')}</div>
         ${list.length ? list.map((m) => row(m, label(m))).join('') : '<div class="muted small">Không có trận nào trong khoảng này (hệ thống lưu mọi trận trong 3 ngày).</div>'}</div>`;
     };
-    const explore = (m: any) => {
+    const explore = (m: AdminMatch) => {
       const id = String(m.mode).split('|')[1];
       const st = id ? stageById(id) : undefined;
       return st ? `Chương ${st.chapter + 1} ${CHAPTERS[st.chapter].name} · Màn ${st.index + 1} ${st.name}${st.boss ? ' (Trùm)' : ''}` : 'Thám hiểm (bản cũ, không rõ màn)';
     };
-    const barrier = (m: any) => {
+    const barrier = (m: AdminMatch) => {
       const [, name, pts, who] = String(m.mode).split('|');
       return name ? `Kết giới ${name}${pts ? ` (${pts} điểm)` : ''} · ${who === 'real' ? 'người chơi thật' : 'máy'}` : 'Phá kết giới (bản cũ, không rõ kết giới)';
     };
-    const pvpL = (m: any) => {
+    const pvpL = (m: AdminMatch) => {
       const [, name, lv] = String(m.mode).split('|');
       return name ? `PvP với ${name}${lv ? ` (${lv})` : ''}` : 'PvP';
     };
-    return this.mTab === 'explore' ? sec('', part('explore'), explore) : this.mTab === 'barrier' ? sec('', part('barrier'), barrier) : sec('', part('pvp'), pvpL);
+    return sec(part(this.mTab), { explore, barrier, pvp: pvpL }[this.mTab]);
   }
 
   // ---- Thống kê
@@ -328,11 +346,11 @@ export class AdminPanel {
     const rows = CARD_TIERS.map((tier) => {
       const avatars = cards.filter((row) => row.tier === tier)
         .map(({ card }) => av(card.id, 'av', card.name)).join('');
-      return `<tr><th scope="row" data-tier="${tier === UNRANKED ? 'unranked' : tier}">${tier}</th><td><div class="adm-tier-avatars">${avatars}</div></td></tr>`;
+      return `<tr><th scope="row" data-tier="${tier}">${tier}</th><td><div class="adm-tier-avatars">${avatars}</div></td></tr>`;
     }).join('');
     const since = new Date(stats.since).toLocaleDateString('vi-VN');
     return `${filters}<table class="adm-tier-table" aria-label="Tier list"><tbody>${rows}</tbody></table>
-      <div class="muted small">Dữ liệu từ ${since} · Mỗi chế độ cần ${MIN_TIER_GAMES} trận tính điểm và ${MIN_TIER_PLAYERS} người chơi để xếp hạng.</div>`;
+      <div class="muted small">Dữ liệu từ ${since} · Thẻ chưa có trận tính điểm bắt đầu ở hạng B.</div>`;
   }
 
   // ---- actions
@@ -365,6 +383,15 @@ export class AdminPanel {
         this.msg = `${a === 'adm-bless-no' ? 'Đã từ chối' : 'Đã duyệt'} ${n} yêu cầu. Người chơi nhận thông báo khi mở game.`;
         await this.loadBless();
       }
+      else if (a === 'adm-maintenance' && !this.busy) {
+        const active = cloud.cloudState().maintenance;
+        if (active !== null && (active || window.confirm('Bật bảo trì và đưa người chơi về màn hình chính?'))) {
+          this.busy = true;
+          this.redraw();
+          await cloud.adminSetMaintenance(!active);
+          this.msg = active ? 'Đã kết thúc bảo trì.' : 'Đã bật bảo trì.';
+        }
+      }
       else if (a === 'adm-find') await this.loadUsers(true);
       else if (a === 'adm-row') { this.rowAct = { id: el.dataset.id!, kind: el.dataset.k as 'warn' | 'wipe' | 'delete' }; this.f.warn = ''; }
       else if (a === 'adm-row-cancel') this.rowAct = null;
@@ -394,7 +421,7 @@ export class AdminPanel {
         else { await cloud.adminDeleteUser(u.user_id); this.msg = `Đã xóa tài khoản ${u.username}.`; this.f.confirm = ''; this.sel = null; await this.loadUsers(true); }
       }
       else if (a === 'adm-pick') { this.f.confirm = ''; this.f.warn = ''; this.sel = this.users.find((u) => u.user_id === el.dataset.id) ?? null; this.matches = null; this.ucards = null;
-        if (this.sel) { const id = this.sel.user_id; this.redraw(); const [m, c] = await Promise.all([cloud.adminRpc('admin_user_matches', { target: id }).catch(() => []), cloud.adminRpc('admin_user_cards', { target: id }).catch(() => ({}))]); if (this.sel?.user_id === id) { this.matches = m; this.ucards = c; } } }
+        if (this.sel) { const id = this.sel.user_id; this.redraw(); const [m, c] = await Promise.all([cloud.adminRpc<AdminMatch[]>('admin_user_matches', { target: id }).catch(() => []), cloud.adminRpc('admin_user_cards', { target: id }).catch(() => ({}))]); if (this.sel?.user_id === id) { this.matches = m; this.ucards = c; } } }
       else if (a === 'adm-back') this.sel = null;
       else if (a === 'adm-stats') { this.combos = {}; await Promise.all([this.loadStats(), this.loadCombo(), this.sTab === 'tier' ? this.loadTierStats() : Promise.resolve()]); }
       else if (a === 'adm-stab') {
@@ -445,6 +472,19 @@ export class AdminPanel {
     this.users = reset ? rows : [...this.users, ...rows];
     this.usersTotal = Number(rows[0]?.total ?? (reset ? rows.length : this.usersTotal)) || this.users.length;
     this.usersLoaded = true;
+    await this.refreshPresence();
+  }
+  async refreshPresence(root?: HTMLElement) {
+    const users = this.users;
+    if (this.tab !== 'users' || this.sel || !users.length) return;
+    const online = await cloud.adminPlayerPresence(users.map((u) => u.user_id)).catch(() => null);
+    if (this.users !== users) return;
+    this.onlineUsers = online ? new Set(online) : null;
+    root?.querySelectorAll<HTMLElement>('[data-presence-id]').forEach((el) => {
+      const presence = this.presenceOf(el.dataset.presenceId!);
+      el.dataset.status = presence;
+      el.textContent = presenceLabel[presence];
+    });
   }
   private async loadAnn() { this.ann = await cloud.fetchAnnouncement(); }
   private async loadCombo() { const n = this.comboN; if (!this.combos[n]) this.combos[n] = (await cloud.adminRpc('admin_combo_stats', { sz: n, min_games: 2 }).catch(() => [])) ?? []; }

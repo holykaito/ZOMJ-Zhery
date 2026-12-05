@@ -13,7 +13,7 @@ import { SPELL_IDS, castSpell } from '../src/skills/Spells';
 import { canTarget } from '../src/combat/Targeting';
 import { addStatus } from '../src/combat/StatusSystem';
 import { nextWaypoint } from '../src/movement/Pathing';
-import { rankCards, UNRANKED, type TierStats } from '../src/ui/cardTiers';
+import { CARD_TIERS, rankCards, type TierStats } from '../src/ui/cardTiers';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -57,7 +57,7 @@ test('preset decks have 10 unique valid cards', () => {
     d.cards.forEach(getCard);
   }
 });
-test('tier list includes unused cards in each type and weights only qualified modes', () => {
+test('tier list places every card in S–E and shrinks estimates from small samples', () => {
   const stats: TierStats = {
     since: '2026-12-01',
     decks: { explore: 90, barrier: 20, pvp: 220 },
@@ -69,18 +69,22 @@ test('tier list includes unused cards in each type and weights only qualified mo
   };
   const all = rankCards(stats, 'all', 'all');
   assert.equal(all.length, CARDS.length);
-  assert.ok(all.filter(({ card }) => card.id !== 'xich').every(({ tier }) => tier === UNRANKED));
+  assert.deepEqual(CARD_TIERS, ['S', 'A', 'B', 'C', 'D', 'E']);
+  assert.ok(all.filter(({ card }) => card.id !== 'xich').every(({ tier, score }) => tier === 'B' && score === 50));
   for (const type of ['shikigami', 'totem', 'spell'] as const) {
     assert.deepEqual(rankCards(stats, type, 'all').map(({ card }) => card.id),
       all.filter(({ card }) => card.type === type).map(({ card }) => card.id));
   }
   assert.equal(all[0].card.id, 'xich');
-  assert.equal(all[0].tier, 'B');
+  assert.equal(all[0].tier, 'S');
   assert.equal(rankCards(stats, 'all', 'explore')[0].tier, 'S');
-  assert.equal(rankCards(stats, 'all', 'pvp')[0].tier, 'D');
-  assert.ok(rankCards(stats, 'all', 'barrier').every(({ score }) => score === null));
-  stats.cards[0].players = 9;
-  assert.ok(rankCards(stats, 'all', 'explore').every(({ score }) => score === null));
+  const xichInPvp = () => rankCards(stats, 'all', 'pvp').find(({ card }) => card.id === 'xich')!;
+  assert.equal(xichInPvp().tier, 'D');
+  Object.assign(stats.cards[2], { wins: 0, draws: 0, losses: 60, delta: -30 });
+  assert.equal(xichInPvp().tier, 'E');
+  Object.assign(stats.cards[2], { wins: 1, draws: 0, losses: 0, players: 1, delta: 0.5 });
+  assert.equal(xichInPvp().tier, 'B');
+  assert.ok(xichInPvp().score > 50 && xichInPvp().score < 52);
 });
 
 console.log('Rules');

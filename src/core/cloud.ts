@@ -20,13 +20,14 @@ export interface CloudState {
   /** local and cloud both changed: the player picks one */
   conflict: { cloudAt: string } | null;
   isAdmin: boolean;
+  maintenance: boolean | null;
   /** messages about admin changes just applied to this account, shown once */
   notices: string[];
 }
 
 let session: Session | null = null;
 let conflictRow: { data: unknown; rev: number } | null = null;
-const st: CloudState = { status: 'out', username: '', busy: false, msg: '', syncedAt: 0, conflict: null, isAdmin: false, notices: [] };
+const st: CloudState = { status: 'out', username: '', busy: false, msg: '', syncedAt: 0, conflict: null, isAdmin: false, maintenance: null, notices: [] };
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((f) => f());
 export const cloudState = () => st;
@@ -71,6 +72,7 @@ function vn(e: unknown): string {
 
 function applyAuth(r: any, username?: string) {
   const u = r.user ?? r;
+  if (session?.uid !== u.id) { st.isAdmin = false; st.maintenance = null; }
   session = {
     access_token: r.access_token, refresh_token: r.refresh_token,
     expires_at: r.expires_at ?? Math.floor(Date.now() / 1000) + (r.expires_in ?? 3600),
@@ -305,6 +307,39 @@ export async function adminRpc<T = any>(fn: string, args: Record<string, unknown
   const t = await token();
   return http(`/rest/v1/rpc/${fn}`, { method: 'POST', token: t, body: JSON.stringify(args) });
 }
+
+let statusRevision = 0;
+
+/** Check maintenance and record activity for the signed-in player. Keep the last status if offline. */
+export async function refreshGameStatus() {
+  try {
+    const t = await token();
+    if (session && !t) return;
+    const uid = session?.uid;
+    const revision = ++statusRevision;
+    const r: { maintenance: boolean; is_admin: boolean } = await http('/rest/v1/rpc/game_status', {
+      method: 'POST', token: t, body: '{}',
+    });
+    if (typeof r?.maintenance !== 'boolean' || typeof r.is_admin !== 'boolean') return;
+    if (session?.uid !== uid || revision !== statusRevision) return;
+    if (st.maintenance === r.maintenance && st.isAdmin === r.is_admin) return;
+    st.maintenance = r.maintenance;
+    st.isAdmin = r.is_admin;
+    emit();
+  } catch { /* offline or phase11 not installed yet */ }
+}
+
+export async function adminSetMaintenance(enabled: boolean) {
+  const uid = session?.uid;
+  const maintenance = await adminRpc<boolean>('admin_set_maintenance', { enabled });
+  if (session?.uid !== uid) return;
+  statusRevision++;
+  st.maintenance = maintenance;
+  emit();
+}
+
+export const adminPlayerPresence = (targets: string[]) => adminRpc<string[]>('admin_player_presence', { targets });
+
 /** Publish my defence deck so other players can meet it in Phá kết giới. */
 export async function publishDefense() {
   try {
