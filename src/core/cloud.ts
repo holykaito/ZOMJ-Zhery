@@ -283,10 +283,11 @@ export async function logMatch(m: { mode: string; deck: string[]; opp: string[];
   } catch { /* ignore */ }
 }
 /** Newest active system announcement (table announcements, public read). */
-export async function fetchAnnouncement(): Promise<{ id: number; body: string } | null> {
-  try { const r = await http('/rest/v1/announcements?active=eq.true&select=id,body&order=id.desc&limit=1'); return r?.[0] ?? null; } catch { return null; }
+export async function fetchAnnouncements(): Promise<{ id: number; body: string }[]> {
+  try { const r = await http('/rest/v1/announcements?active=eq.true&select=id,body&order=id.desc&limit=20'); return Array.isArray(r) ? r : []; } catch { return []; }
 }
-export const adminAnnounce = (body: string) => adminRpc('admin_announce_set', { p_body: body });
+export const adminAnnounce = (body: string) => adminRpc('admin_announce_add', { p_body: body });
+export const adminAnnounceOff = (id: number) => adminRpc('admin_announce_off', { p_id: id });
 /** Live card data shared by every player (table card_balance, readable without signing in). */
 export async function fetchBalance(): Promise<{ cards: Record<string, any>; at: string } | null> {
   try {

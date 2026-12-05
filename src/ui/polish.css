@@ -421,3 +421,9 @@ body.dragging-card * { touch-action: none; }
 .panel.ann { margin: 0 16px 10px; gap: 6px; } .panel.ann.min { padding-top: 6px; padding-bottom: 6px; }
 .panel.ann > .row b { color: #9f3434; }
 .rk-sub { display: block; font-size: 11px; opacity: .8; text-align: right; }
+
+/* announcement slider: fixed compact height, scroll inside */
+.panel.ann .ann-body { max-height: 5.2em; overflow-y: auto; }
+.ann-dots { display: flex; gap: 6px; justify-content: center; }
+.ann-dots i { width: 8px; height: 8px; border-radius: 50%; background: #c9b79a; cursor: pointer; }
+.ann-dots i.on { background: #9f3434; }

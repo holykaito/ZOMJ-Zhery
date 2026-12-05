@@ -431,14 +431,21 @@ export class App {
   }
 
   // ------------------------------------------------------------------ main menu
-  private ann: { id: number; body: string } | null = null;
+  private ann: { id: number; body: string }[] = [];
   private annAt = 0;
-  private annMin = () => localStorage.getItem('zomj-ann-min') === String(this.ann?.id);
+  private annIdx = 0;
+  private annTimer = 0;
+  private annHidden = () => localStorage.getItem('zomj-ann-hide') === '1';
   private annHtml() {
-    if (Date.now() - this.annAt > 60000) { this.annAt = Date.now(); void cloud.fetchAnnouncement().then((a) => { if (JSON.stringify(a) !== JSON.stringify(this.ann)) { this.ann = a; if (this.screen === 'menu') this.rerender(); } }); }
-    if (!this.ann) return '';
-    const min = this.annMin();
-    return `<div class="panel ann ${min ? 'min' : ''}"><div class="row"><b class="grow">Thông báo hệ thống</b><button class="btn sm" data-action="ann-toggle">${min ? 'Mở rộng' : 'Thu nhỏ'}</button></div>${min ? '' : `<div class="ann-body">${richHtml(this.ann.body)}</div>`}</div>`;
+    if (Date.now() - this.annAt > 60000) { this.annAt = Date.now(); void cloud.fetchAnnouncements().then((a) => { if (JSON.stringify(a) !== JSON.stringify(this.ann)) { this.ann = a; this.annIdx = 0; if (this.screen === 'menu') this.rerender(); } }); }
+    if (!this.ann.length) return '';
+    if (this.annIdx >= this.ann.length) this.annIdx = 0;
+    const n = this.ann.length, min = this.annHidden();
+    const nav = n > 1 ? `<button class="btn sm" data-action="ann-go" data-d="-1">‹</button><span class="muted small">${this.annIdx + 1}/${n}</span><button class="btn sm" data-action="ann-go" data-d="1">›</button>` : '';
+    const dots = n > 1 ? `<div class="ann-dots">${this.ann.map((_, i) => `<i class="${i === this.annIdx ? 'on' : ''}" data-action="ann-go" data-i="${i}"></i>`).join('')}</div>` : '';
+    clearTimeout(this.annTimer);
+    if (n > 1 && !min) this.annTimer = window.setTimeout(() => { if (this.screen === 'menu') { this.annIdx = (this.annIdx + 1) % n; this.rerender(); } }, 8000);
+    return `<div class="panel ann ${min ? 'min' : ''}"><div class="row"><b class="grow">Thông báo${min ? ` (${n})` : ''}</b>${min ? '' : nav}<button class="btn sm" data-action="ann-toggle">${min ? 'Mở' : 'Thu'}</button></div>${min ? '' : `<div class="ann-body">${richHtml(this.ann[this.annIdx].body)}</div>${dots}`}</div>`;
   }
   private menu() {
     const d = load();
@@ -1679,7 +1686,8 @@ export class App {
       case 'pf-fav-open': this.favOpen = !this.favOpen; this.rerender(); return;
       case 'pf-fav': { const pr = (d.profile ??= {}); const f = (pr.favs ??= []); const i = f.indexOf(el.dataset.id!); if (i >= 0) f.splice(i, 1); else if (f.length < 3) f.push(el.dataset.id!); save(); void online.pushRank(true); this.rerender(); return; }
       case 'pf-avatar-clear': if (d.profile) { delete d.profile.avatar; save(); void online.pushRank(true); } this.rerender(); return;
-      case 'ann-toggle': if (this.ann) { if (this.annMin()) localStorage.removeItem('zomj-ann-min'); else localStorage.setItem('zomj-ann-min', String(this.ann.id)); this.rerender(); } return;
+      case 'ann-toggle': if (this.annHidden()) localStorage.removeItem('zomj-ann-hide'); else localStorage.setItem('zomj-ann-hide', '1'); this.rerender(); return;
+      case 'ann-go': { const n = this.ann.length; this.annIdx = el.dataset.i !== undefined ? Number(el.dataset.i) : (this.annIdx + Number(el.dataset.d) + n) % n; this.rerender(); return; }
       case 'adm-tier-type': case 'adm-tier-mode': case 'adm-tier-source': case 'adm-maintenance':
       case 'adm-stab': case 'adm-combo': case 'adm-mtab': case 'adm-mhrs': case 'adm-fmt': case 'adm-ann-post': case 'adm-ann-clear': case 'adm-tab': case 'adm-find': case 'adm-more': case 'adm-row': case 'adm-row-do': case 'adm-row-cancel': case 'adm-warn': case 'adm-wipe': case 'adm-delete': case 'adm-pick': case 'adm-back': case 'adm-stats': case 'adm-matches': case 'adm-op': case 'adm-bulk': case 'adm-ce-row': case 'adm-bless-load': case 'adm-bless-ok': case 'adm-bless-no': case 'adm-bless-all': case 'adm-ce-save': case 'adm-ce-reset': void this.admin.handle(a, el); return;
       case 'acc-tab': this.acc.tab = el.dataset.v as 'login' | 'reg'; cloud.cloudState().msg = ''; this.rerender(); return;

@@ -53,7 +53,7 @@ export class AdminPanel {
   private mTab: 'explore' | 'barrier' | 'pvp' = 'explore';
   private mHours = 24;
   private ucards: Record<string, { owned?: boolean; level: number; copies: number }> | null = null;
-  private ann: { id: number; body: string } | null | undefined;
+  private ann: { id: number; body: string }[] | undefined;
   private msg = '';
   private busy = false;
 
@@ -83,8 +83,8 @@ export class AdminPanel {
       <div class="row adm-fmt">${tb('b', '<b>Đậm</b>')}${tb('i', '<i>Nghiêng</i>')}${tb('big', 'Lớn')}${tb('red', '<span class="rt-red">Đỏ</span>')}${tb('blue', '<span class="rt-blue">Xanh</span>')}${tb('green', '<span class="rt-green">Lục</span>')}${tb('gold', '<span class="rt-gold">Vàng</span>')}</div>
       <textarea class="search adm-ta" rows="7" placeholder="Soạn thông báo (Enter để xuống dòng)" data-action="adm-f" data-k="ann">${esc(this.f.ann)}</textarea>
       <div class="muted small">Xem trước</div><div class="ann-body adm-prev" id="ann-live">${richHtml(this.f.ann)}</div>
-      <div class="row"><button class="btn sm primary" data-action="adm-ann-post" ${this.busy ? 'disabled' : ''}>Đăng thông báo</button><button class="btn sm" data-action="adm-ann-clear" ${this.busy ? 'disabled' : ''}>Gỡ thông báo</button></div>
-      <div class="muted small">${this.ann === undefined ? 'Đang tải thông báo hiện tại...' : this.ann ? 'Đang hiển thị:' : 'Hiện chưa có thông báo nào.'}</div>${this.ann ? `<div class="ann-body adm-prev">${richHtml(this.ann.body)}</div>` : ''}</div>`;
+      <div class="row"><button class="btn sm primary" data-action="adm-ann-post" ${this.busy ? 'disabled' : ''}>Đăng thông báo</button><button class="btn sm" data-action="adm-ann-clear" ${this.busy ? 'disabled' : ''}>Tắt tất cả</button></div>
+      <div class="muted small">${this.ann === undefined ? 'Đang tải thông báo...' : this.ann.length ? `Đang hiển thị ${this.ann.length} thông báo:` : 'Hiện chưa có thông báo nào.'}</div>${(this.ann ?? []).map((x) => `<div class="adm-prev"><div class="ann-body">${richHtml(x.body)}</div><button class="btn sm" data-action="adm-ann-off" data-id="${x.id}" ${this.busy ? 'disabled' : ''}>Tắt thông báo này</button></div>`).join('')}</div>`;
     return annPanel + `<div class="panel accmsg"><b>Gửi cho TẤT CẢ người chơi</b><div class="muted small">Mỗi người nhận khi mở game. Có hỏi xác nhận trước khi gửi.</div></div>
       <div class="panel"><b>Lời nhắn kèm theo</b>${this.inp('note', 'Hiện cho người chơi khi nhận (tùy chọn)')}</div>
       <div class="panel"><b>Vàng</b><div class="row">${this.inp('amount', 'Số vàng', 'grow', 'number')}${b('gold+', 'Cộng cho tất cả')}</div></div>
@@ -461,9 +461,10 @@ export class AdminPanel {
       else if (a === 'adm-fmt') this.format(el.dataset.k!);
       else if (a === 'adm-ann-post') {
         if (!this.f.ann.trim()) this.msg = 'Chưa soạn nội dung.';
-        else if (window.confirm('Đăng thông báo cho TẤT CẢ người chơi?')) { this.busy = true; this.redraw(); await cloud.adminAnnounce(this.f.ann); this.ann = undefined; this.msg = 'Đã đăng thông báo. Người chơi thấy khi vào menu.'; await this.loadAnn(); }
+        else if (window.confirm('Đăng thông báo cho TẤT CẢ người chơi?')) { this.busy = true; this.redraw(); await cloud.adminAnnounce(this.f.ann); this.ann = undefined; this.msg = 'Đã đăng thông báo. Người chơi thấy khi vào menu.'; await this.loadAnn(); this.busy = false; }
       }
-      else if (a === 'adm-ann-clear') { if (window.confirm('Gỡ thông báo hiện tại?')) { this.busy = true; this.redraw(); await cloud.adminAnnounce(''); this.ann = null; this.msg = 'Đã gỡ thông báo.'; } }
+      else if (a === 'adm-ann-clear') { if (window.confirm('Tắt TẤT CẢ thông báo đang hiển thị?')) { this.busy = true; this.redraw(); for (const x of this.ann ?? []) await cloud.adminAnnounceOff(x.id); this.ann = []; this.msg = 'Đã tắt tất cả thông báo.'; } }
+      else if (a === 'adm-ann-off') { this.busy = true; this.redraw(); await cloud.adminAnnounceOff(Number(el.dataset.id)); await this.loadAnn(); this.msg = 'Đã tắt thông báo.'; }
       else if (a === 'adm-op' && this.sel) {
         const f = this.f, n = Number(f.amount) || 0;
         const stageIds = CHAPTERS.flatMap((c) => c.stages.map((s) => s.id));
@@ -510,7 +511,7 @@ export class AdminPanel {
       el.textContent = presenceLabel[presence];
     });
   }
-  private async loadAnn() { this.ann = await cloud.fetchAnnouncement(); }
+  private async loadAnn() { this.ann = await cloud.fetchAnnouncements(); }
   private async loadCombo() { const n = this.comboN; if (!this.combos[n]) this.combos[n] = (await cloud.adminRpc('admin_combo_stats', { sz: n, min_games: 2 }).catch(() => [])) ?? []; }
   private async loadTierStats() {
     if (this.tierStats === 'loading') return;
