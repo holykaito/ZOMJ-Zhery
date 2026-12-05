@@ -1575,6 +1575,22 @@ export class BattleScene extends Phaser.Scene {
           pg.lineStyle(1.5, 0x5fb53a, 1).lineBetween(x - c * 4, y - sn * 4, x - c * 8 + px2 * 2, y - sn * 8 + py2 * 2).lineBetween(x - c * 4, y - sn * 4, x - c * 8 - px2 * 2, y - sn * 8 - py2 * 2);
           break;
         }
+        case 'butterfly': {
+          // Bất Tri Hỏa: a fire butterfly with flapping wings
+          const fl = Math.abs(Math.sin(this.time.now / 70 + p.id)), wy = 2 + 4 * fl;
+          pg.fillStyle(0xff7a1a, 0.25).fillCircle(x, y, 8);
+          pg.fillStyle(0xff9a3a, 0.9).fillEllipse(x - 2, y - wy * 0.6, 7, wy * 1.6).fillEllipse(x - 2, y + wy * 0.6, 7, wy * 1.6);
+          pg.fillStyle(0xffe08a, 0.95).fillEllipse(x, y, 7, 2.4);
+          break;
+        }
+        case 'smoke': {
+          // Yên Yên La: a little white ghost-smoke puff
+          const fl = 0.85 + 0.15 * Math.sin(this.time.now / 80 + p.id);
+          pg.fillStyle(0xdddde8, 0.3 * fl).fillCircle(x, y, 8);
+          pg.fillStyle(0xffffff, 0.8).fillCircle(x, y, 4.6).fillCircle(x - 3.5 * Math.cos(ang), y - 3.5 * Math.sin(ang), 3.4);
+          pg.fillStyle(0x3a3a4a, 0.9).fillCircle(x - 1.4, y - 0.8, 0.9).fillCircle(x + 1.4, y - 0.8, 0.9);
+          break;
+        }
         case 'wisp': {
           // purple will-o'-the-wisp: soft glow, bright core and a little flickering tail
           const fl = 0.8 + 0.2 * Math.sin(this.time.now / 70 + p.id);

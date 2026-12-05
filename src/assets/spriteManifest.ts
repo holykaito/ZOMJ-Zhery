@@ -4,6 +4,27 @@
 // Size is derived from the unit's radius; totems (Đại Linh) are always drawn TOTEM_SPRITE_SCALE larger.
 import type { SpriteConfig } from '../data/types';
 import { CARD_MAP } from '../data/cards';
+import yenyenla from './sprites/yenyenla_walk.webp';
+import ngusoantan from './sprites/ngusoantan_walk.webp';
+import choithan from './sprites/choithan_walk.webp';
+import huebitho from './sprites/huebitho_walk.webp';
+import daxoa from './sprites/daxoa_walk.webp';
+import vunu from './sprites/vunu_walk.webp';
+import thanhco from './sprites/thanhco_walk.webp';
+import manhba from './sprites/manhba_walk.webp';
+import thucphatquy from './sprites/thucphatquy_walk.webp';
+import phanquan from './sprites/phanquan_walk.webp';
+import bachdongtu from './sprites/bachdongtu_walk.webp';
+import bachmucquy from './sprites/bachmucquy_walk.webp';
+import codocsu from './sprites/codocsu_walk.webp';
+import quythiet from './sprites/quythiet_walk.webp';
+import limieu from './sprites/limieu_walk.webp';
+import battuonghothien from './sprites/battuonghothien_walk.webp';
+import colunghoa from './sprites/colunghoa_walk.webp';
+import diemma from './sprites/diemma_walk.webp';
+import ngonlinh from './sprites/ngonlinh_walk.webp';
+import hoang from './sprites/hoang_walk.webp';
+import battrihoa from './sprites/battrihoa_walk.webp';
 import tuuthon from './sprites/tuuthon_walk.webp';
 import cotnu from './sprites/cotnu_walk.webp';
 import tieudo from './sprites/tieudo_walk.webp';
@@ -109,6 +130,7 @@ const PIVOT_Y = 0.87;
 const PIVOT_OVERRIDE: Record<string, number> = { batchio: 0.8, thanlong: 0.8, thietthu: 0.8 };
 
 const WALK_SHEETS: Record<string, string> = {
+  yenyenla, ngusoantan, choithan, huebitho, daxoa, vunu, thanhco, manhba, thucphatquy, phanquan, bachdongtu, bachmucquy, codocsu, quythiet, limieu, battuonghothien, colunghoa, diemma, ngonlinh, hoang, battrihoa,
   tuuthon, cotnu, tieudo, hacvo, daohoa, hoangxuyen, binhdung, sontho, bachhoaho, khongtuoc,
   thuvo, toaphu, bachvo, thanlong, bingan, haiphuong, thanhhang, kim, lam, luc,
   thietthu, bachlang, huynhthao, quybinh, xich,

@@ -1084,8 +1084,8 @@ export const CARDS: CardDef[] = [
   },
   {
     id: 'battrihoa', name: 'Bất Tri Hỏa', rarity: 'SSR', type: 'shikigami', cost: 5,
-    short: 'Tầm 4. Kết giới bướm: bản thân và đồng minh +25% tốc đánh, +15% sát thương. Chết hóa bướm, 2.5s sau hồi sinh 40% HP, +50% ATK, cận chiến quạt lửa (1 lần).',
-    description: 'Tạo kết giới bướm (bướm xanh sáng và bướm cam lửa) quanh mình: bản thân và đồng minh +25% tốc đánh và +15% sát thương. Khi tử trận hóa thành bướm, sau 2.5 giây hồi sinh với 40% HP, mất kết giới và rực cháy: +50% ATK, chuyển sang cận chiến, xoay hai cây quạt lửa gây sát thương xung quanh. Hiệu ứng biến đổi chỉ kích hoạt 1 lần.',
+    short: 'Tầm 4. Kết giới bướm: bản thân và đồng minh +25% tốc đánh, +15% sát thương. Đánh thường ra bướm lửa. Chết hóa bướm (không bị chọn làm mục tiêu), 2.5s sau chắc chắn hồi sinh 40% HP, +50% ATK, cận chiến quạt lửa (1 lần).',
+    description: 'Tạo kết giới bướm (bướm xanh sáng và bướm cam lửa) quanh mình: bản thân và đồng minh +25% tốc đánh và +15% sát thương. Đánh thường ra con bướm lửa. Khi tử trận hóa thành bướm (chỉ là hình ảnh chờ, không bị nhắm tới hay gây sát thương), sau 2.5 giây hồi sinh với 40% HP, mất kết giới và rực cháy: +50% ATK, chuyển sang cận chiến, xoay hai cây quạt lửa gây sát thương xung quanh. Hiệu ứng biến đổi chỉ kích hoạt 1 lần.',
     color: 0xe07a3a, accent: 0x7fe0ff, glyph: '蝶', shape: 'lady',
     unit: unit({ hp: 640, damage: 60, hitSpeed: 1.1, range: 4, projectileSpeed: 10, targetLayers: GROUND_AIR, radius: 0.45 }),
     skills: [sk('butterfly_barrier', { radius: 3.5, haste: 0.25, dmg: 0.15, eggTime: 2.5, eggHp: 0.3, revive: 0.4, rageAtk: 0.5, fanR: 1.7 })], role: ['ranged', 'support'],
@@ -1117,7 +1117,7 @@ export const CARDS: CardDef[] = [
   {
     id: 'yenyenla', name: 'Yên Yên La', rarity: 'SR', type: 'shikigami', cost: 3,
     short: 'Tầm 5, trên không. Đánh tạo vùng khói trắng quanh mục tiêu: địch trong vùng -25% tốc đánh, đồng minh nhận ít hơn 30% sát thương từ xa.',
-    description: 'Khi tấn công tạo một vùng khói trắng quanh mục tiêu (3 giây): thức thần địch trong vùng giảm 25% tốc đánh, và đồng minh trong vùng giảm 30% sát thương nhận từ các đòn đánh từ xa.',
+    description: 'Đánh thường thả cục khói quỷ trắng, tạo một vùng khói trắng quanh mục tiêu (3 giây): thức thần địch trong vùng giảm 25% tốc đánh, và đồng minh trong vùng giảm 30% sát thương nhận từ các đòn đánh từ xa.',
     color: 0xe8e8f0, accent: 0xb0b8d0, glyph: '煙', shape: 'lady',
     unit: unit({ hp: 360, damage: 34, hitSpeed: 1.1, range: 5, projectileSpeed: 9, targetLayers: GROUND_AIR, radius: 0.4 }),
     skills: [sk('smoke_screen', { radius: 2, duration: 3, atkSlow: 0.25, rangedDef: 0.3 })], role: ['ranged', 'support'],
@@ -1125,10 +1125,10 @@ export const CARDS: CardDef[] = [
   {
     id: 'battuonghothien', name: 'Bất Tương Hồ Thiền', rarity: 'SSR', type: 'shikigami', cost: 4,
     short: 'Tầm 3.5, trên không. Đánh ném xúc xắc tráo chỉ số với thức thần địch. Mỗi 6s tạo vùng hồ ly: địch bị thương, đồng minh được hồi.',
-    description: 'Đánh thường ném ra một cục xúc xắc: tráo chỉ số của bản thân với thức thần địch (tráo tỉ lệ máu hiện tại, và tráo sát thương trong 4 giây; mỗi mục tiêu hồi 6 giây). Mỗi 6 giây tạo một vùng hồ ly ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh.',
+    description: 'Đánh thường ném ra một cục xúc xắc (xúc xắc xanh và đỏ hiện trên đầu hai bên): tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu: tráo máu tối đa (phần máu đã mất giữ nguyên theo %), sát thương, tốc đánh và tốc chạy. Mỗi 6 giây tạo một vùng hồ ly ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh.',
     color: 0xd04a5a, accent: 0x5a8ae0, glyph: '蟬', shape: 'beast',
     unit: unit({ hp: 520, damage: 48, hitSpeed: 1.1, range: 3.5, projectileSpeed: 9, targetLayers: GROUND_AIR, radius: 0.42 }),
-    skills: [sk('stat_swap', { cooldown: 2.5, perTarget: 6, duration: 4 }), sk('fox_zone', { interval: 6, radius: 2.2, duration: 2, dmg: 0.6, heal: 0.03 })], role: ['ranged', 'support'],
+    skills: [sk('stat_swap', {}), sk('fox_zone', { interval: 6, radius: 2.2, duration: 2, dmg: 0.6, heal: 0.03 })], role: ['ranged', 'support'],
   },
   {
     id: 'thanhco', name: 'Thanh Cơ', rarity: 'SR', type: 'shikigami', cost: 4,

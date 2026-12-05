@@ -814,3 +814,20 @@ test('Quỷ Thiết true-damage sweep; Mạnh Bà charges; Bất Tri Hỏa reviv
   runFor(w4, 14);
   assert.ok(foe.hp < foe.maxHp - 500, 'meteors landed'); void h;
 });
+test('Bất Tương Hồ Thiền swaps max HP / ATK only on the first hit per target; butterfly form cannot be hurt', () => {
+  const w = mk2('battuonghothien');
+  const h = spc(w, 'battuonghothien', 0, 9, 22), e = spc(w, 'binhdung', 1, 9, 19.5);
+  const hMax = h.maxHp, eMax = e.maxHp, hAtk = h.stats.damage, eAtk = e.stats.damage;
+  e.hp = eMax * 0.5;
+  runFor(w, 2.5);
+  assert.equal(h.maxHp, eMax); assert.equal(e.maxHp, hMax);
+  assert.equal(h.stats.damage, eAtk); assert.equal(e.stats.damage, hAtk);
+  runFor(w, 4);
+  assert.equal(h.maxHp, eMax, 'no second swap');
+  const w2 = mk2('battrihoa');
+  const b = spc(w2, 'battrihoa', 0, 9, 24);
+  w2.damage(null, b, 1e6, {});
+  const hp = b.hp;
+  assert.equal(w2.damage(null, b, 50, {}), 0); assert.equal(b.hp, hp);
+  assert.ok(!canTarget(spc(w2, 'xich', 1, 9, 23), b));
+});

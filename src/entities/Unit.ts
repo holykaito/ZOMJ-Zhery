@@ -132,6 +132,8 @@ export class Unit {
   mapleDmg = 0;
   mapleR = 0;
   mapleSrc = 0;
+  /** Bất Tri Hỏa's butterfly form: only a picture, cannot be targeted or hurt until it turns */
+  ghost = false;
   /** Câm lặng: cannot cast active skills */
   muted = false;
   private mutedList: SkillRuntime[] | null = null;

@@ -23,7 +23,7 @@ export function canTarget(u: Unit, t: Unit, locked = false): boolean {
     if (!u.stats.targets.includes(t.kind)) return false;
     return t.kind !== 'shikigami' || u.stats.targetLayers.includes(t.layer);
   }
-  if (!t.alive || t.side === u.side || t.spirit > 0) return false;
+  if (!t.alive || t.side === u.side || t.spirit > 0 || t.ghost) return false;
   const sees = u.detect && u.silenced <= 0;
   if (t.invisible && !sees && t.exposed <= 0) return false;
   if (t.burrowed && !sees) return false;

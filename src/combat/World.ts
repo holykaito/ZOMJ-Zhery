@@ -280,7 +280,7 @@ export class World {
 
   // ------------------------------------------------------------------ damage / heal
   damage(source: Unit | null, target: Unit, amount: number, opts: DamageOpts): number {
-    if (!target.alive || target.spirit > 0 || amount <= 0) return 0;
+    if (!target.alive || target.spirit > 0 || target.ghost || amount <= 0) return 0;
     if (target.burrowed && !(source && source.detect && source.silenced <= 0)) return 0;
     // Đại Linh (totems) never harm buildings: not enemy totems, not shrines (Toàn's rule), whatever the source of damage.
     if (source && source.kind === 'totem' && target.kind === 'tower') return 0;
@@ -481,6 +481,7 @@ export class World {
     const kind = u.dormantKind;
     u.dormant = 0;
     u.dormantKind = '';
+    u.ghost = false;
     u.hp = Math.max(1, u.maxHp * u.reviveFrac);
     u.attackCd = 0;
     this.emit({ type: 'fx', fx: kind === 'tube' ? 'reveal' : 'revive', x: u.x, y: u.y, side: u.side, color: 0x7fc85a });

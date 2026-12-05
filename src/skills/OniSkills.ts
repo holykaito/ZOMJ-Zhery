@@ -306,6 +306,7 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       if (victim !== u || s.mem.rage || u.savedBy.has('butterfly')) return false;
       u.savedBy.add('butterfly');
       w.makeDormant(u, 'egg', s.params.eggTime, u.maxHp * s.params.eggHp, s.params.revive, 'butterfly_barrier');
+      u.ghost = true; // butterfly form is just a picture: untargetable, always turns
       return true;
     },
     onRevive(w, u, s) {
@@ -384,23 +385,20 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       });
     },
   },
-  // Bất Tương Hồ Thiền: hits swap stats with the enemy (HP fraction now, ATK for a few seconds).
+  // Bất Tương Hồ Thiền: the first hit on each target swaps max HP (lost HP% is kept), ATK, attack speed and move speed.
   stat_swap: {
     onHit(w, u, s, target) {
-      if (!target.alive || target.kind !== 'shikigami' || target.dormant > 0 || target.spirit > 0 || w.time < (s.mem.cd ?? 0)) return;
-      const per: Record<number, number> = (s.mem.per ??= {});
-      if ((per[target.id] ?? 0) > w.time) return;
-      s.mem.cd = w.time + s.params.cooldown;
-      per[target.id] = w.time + s.params.perTarget;
-      const a = u.hp / u.maxHp, b = target.hp / target.maxHp;
-      u.hp = Math.max(1, u.maxHp * b);
-      target.hp = Math.max(1, target.maxHp * a);
-      const ratio = Math.max(0.4, Math.min(2.5, target.stats.damage / Math.max(1, u.stats.damage)));
-      const give = (x: Unit, r: number) => {
-        if (r >= 1) addStatus(x, 'atkUp', s.params.duration, r - 1, u.id, 'swap_atk_' + u.id);
-        else addStatus(x, 'weaken', s.params.duration, 1 - r, u.id, 'swap_atk_' + u.id);
-      };
-      give(u, ratio); give(target, 1 / ratio);
+      if (!target.alive || target.kind !== 'shikigami' || target.dormant > 0 || target.spirit > 0 || target.morphed) return;
+      const done: Record<number, number> = (s.mem.done ??= {});
+      if (done[target.id]) return;
+      done[target.id] = 1;
+      const lostU = 1 - u.hp / u.maxHp, lostT = 1 - target.hp / target.maxHp;
+      const mu = u.maxHp, mt = target.maxHp;
+      u.maxHp = mt; target.maxHp = mu;
+      u.hp = Math.max(1, mt * (1 - lostU)); target.hp = Math.max(1, mu * (1 - lostT));
+      const su = u.stats, st = target.stats;
+      u.stats = { ...su, damage: st.damage, hitSpeed: st.hitSpeed, speed: st.speed };
+      target.stats = { ...st, damage: su.damage, hitSpeed: su.hitSpeed, speed: su.speed };
       w.emit({ type: 'fx', fx: 'link', x: u.x, y: u.y, x2: target.x, y2: target.y, side: u.side, color: 0xff4a4a });
     },
   },

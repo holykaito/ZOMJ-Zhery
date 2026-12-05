@@ -11,7 +11,7 @@ export interface Projectile {
   tx: number;
   ty: number;
   color: number;
-  style: 'orb' | 'arrow' | 'ofuda' | 'ofuda_blue' | 'ice' | 'rock' | 'bomb' | 'shark' | 'water' | 'feather' | 'fire' | 'fireball' | 'imp' | 'wisp' | 'bluefire' | 'carrot' | 'crescent' | 'mask' | 'peacock' | 'bird' | 'lantern' | 'moon' | 'tide' | 'leaf' | 'star' | 'soundwave' | 'needle' | 'petal' | 'snowball' | 'bubble' | 'coin';
+  style: 'orb' | 'arrow' | 'ofuda' | 'ofuda_blue' | 'ice' | 'rock' | 'bomb' | 'shark' | 'water' | 'feather' | 'fire' | 'fireball' | 'imp' | 'wisp' | 'bluefire' | 'carrot' | 'crescent' | 'mask' | 'peacock' | 'bird' | 'lantern' | 'moon' | 'tide' | 'leaf' | 'star' | 'soundwave' | 'needle' | 'petal' | 'snowball' | 'bubble' | 'coin' | 'butterfly' | 'smoke';
   /** launch point, for arcing projectiles (bombs) */
   ox?: number;
   oy?: number;
