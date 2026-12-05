@@ -294,7 +294,7 @@ export function castSpell(w: World, side: 0 | 1, def: CardDef, x: number, y: num
     const sp = def.spell!;
     const params = { ...sp.params };
     if (params.stun !== undefined) params.stun = Math.round(params.stun * dm * 100) / 100;
-    if (sp.effect === 'purify') params.haste = Math.round(2.5 * dm * 10) / 10;
+    if (sp.effect === 'purify') params.haste = Math.round((sp.params.haste ?? 1.5) * dm * 10) / 10;
     def = { ...def, spell: { ...sp, duration: Math.round(sp.duration * dm * 10) / 10, params } };
   }
   fn(w, side, def, x, y, level);

@@ -39,7 +39,15 @@ export function deployRects(w: World, side: 0 | 1): Rect[] {
 
 export function canDeploy(w: World, side: 0 | 1, def: CardDef, x: number, y: number): boolean {
   if (x < 0.3 || x > ARENA.width - 0.3 || y < 0.3 || y > ARENA.height - 0.3) return false;
-  if (def.type === 'spell') return true;
+  if (def.type === 'spell') {
+    // Tục Mệnh only works in our own territory or next to one of our units
+    if (def.spell?.effect === 'rebirth') {
+      if (deployRects(w, side).some((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h)) return true;
+      const reach = (def.spell.radius ?? 3) + 0.5;
+      return w.units.some((a) => a.side === side && a.alive && dist(a.x, a.y, x, y) <= reach);
+    }
+    return true;
+  }
   // Ground units cannot be dropped into the water (unless they are on a bridge or are water/air/burrow movers).
   const mv = def.unit?.movement ?? 'ground';
   if (y > ARENA.riverTop && y < ARENA.riverBottom && mv === 'ground' && def.type === 'shikigami') {

@@ -323,7 +323,7 @@ test('each card can be deployed and simulated for 20s without errors', () => {
     w.spawnUnit(getCard('lam'), 1, 5, 13, 1);
     w.spawnUnit(getCard('luc'), 1, 3, 12, 1);
     const ally = w.spawnUnit(getCard('xich'), 0, 4, 21, 1);
-    const y = c.type === 'spell' ? 14 : 20;
+    const y = c.id === 'tucmenh' ? 21 : c.type === 'spell' ? 14 : 20;
     const r = w.playCard(0, st.deck.hand.indexOf(c.id), 4, y);
     assert.ok(r.ok, `${c.id} failed: ${r.reason}`);
     for (let t = 0; t < 20; t += DT) {
@@ -332,6 +332,16 @@ test('each card can be deployed and simulated for 20s without errors', () => {
     }
     void ally;
   }
+});
+
+test('Tục Mệnh only works on our land or near our units', () => {
+  const w = mkWorld(['tucmenh', ...PRESET_DECKS[0].cards.slice(0, 9)], PRESET_DECKS[2].cards, 7);
+  w.sides[0].elixir = 10;
+  const slot = () => w.sides[0].deck.hand.indexOf('tucmenh');
+  while (slot() < 0) w.sides[0].deck.play(0);
+  assert.equal(w.playCard(0, slot(), 4, 6).ok, false);
+  w.spawnUnit(getCard('xich'), 0, 4, 6, 1);
+  assert.equal(w.playCard(0, slot(), 4, 6).ok, true);
 });
 
 console.log('Full AI vs AI matches');

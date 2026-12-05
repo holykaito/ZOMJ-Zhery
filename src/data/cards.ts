@@ -282,18 +282,18 @@ export const CARDS: CardDef[] = [
   {
     id: 'thanhhang', name: 'Thanh Hằng Đăng', rarity: 'SSR', type: 'shikigami', cost: 4,
     short: 'Hút hồn, cướp Quỷ hỏa, đèn soi lộ kẻ ẩn nấp.',
-    description: 'Mỗi đòn trúng có 18% cơ hội cướp 1 Quỷ hỏa của đối phương. Lộ kẻ địch tàng hình và vô hiệu hóa ẩn nấp trong rừng.',
+    description: 'Mỗi đòn trúng có 15% cơ hội cướp 1 Quỷ hỏa của đối phương. Lộ kẻ địch tàng hình và vô hiệu hóa ẩn nấp trong rừng.',
     color: 0x3a8fd9, accent: 0xb8ffea, glyph: '灯', shape: 'spirit',
     unit: unit({ hp: 850, damage: 55, hitSpeed: 0.8, range: 2, aoeRadius: 2.6, attackShape: 'cone', coneAngle: 35, targetLayers: GROUND_AIR, speed: 1.5, radius: 0.48 }),
-    skills: [sk('elixir_steal', { chance: 0.18 }), sk('lantern', { radius: 2.6 }), sk('fx_suck')], role: ['aoe', 'dps'],
+    skills: [sk('elixir_steal', { chance: 0.15 }), sk('lantern', { radius: 2.6 }), sk('fx_suck')], role: ['aoe', 'dps'],
   },
   {
     id: 'luongdien', name: 'Lưỡng Diện Phật', rarity: 'SSR', type: 'shikigami', cost: 6,
     short: 'Luân phiên đòn sét choáng và đòn hồi máu bản thân.',
-    description: 'Đòn lẻ gây choáng 1.5 giây. Đòn chẵn hồi 150 máu cho bản thân.',
+    description: 'Đòn lẻ gây choáng 1.5 giây. Đòn chẵn hồi 135 máu cho bản thân.',
     color: 0xc9a35a, accent: 0x6b3fa0, glyph: '仏', shape: 'giant',
-    unit: unit({ hp: 2730, damage: 105, hitSpeed: 1.6, speed: SLOW, radius: 0.65, mass: 12 }),
-    skills: [sk('dual_face', { stun: 1.5, heal: 150 })], role: ['tank', 'support'],
+    unit: unit({ hp: 2730, damage: 95, hitSpeed: 1.6, speed: SLOW, radius: 0.65, mass: 12 }),
+    skills: [sk('dual_face', { stun: 1.5, heal: 135 })], role: ['tank', 'support'],
   },
   {
     id: 'bingan', name: 'Bỉ Ngạn Hoa', rarity: 'SSR', type: 'shikigami', cost: 5,
@@ -372,10 +372,10 @@ export const CARDS: CardDef[] = [
   {
     id: 'hoalinh', name: 'Hỏa Linh', rarity: 'R', type: 'totem', cost: 5,
     short: 'Không tấn công, đều đặn tạo ra quỷ hỏa.',
-    description: 'Cứ mỗi 4.5 giây tạo ra 1 quỷ hỏa cho phe ta.',
+    description: 'Cứ mỗi 5 giây tạo ra 1 quỷ hỏa cho phe ta.',
     color: 0xff7a2a, accent: 0x7a1a8a, glyph: '火', shape: 'totem',
-    unit: totem({ hp: 920, damage: 0, hitSpeed: 1, range: 0, attackShape: 'none', targets: [], lifetime: 45 }),
-    skills: [sk('elixir_gen', { interval: 4.5, hpCostPct: 0 })], role: ['building', 'support'],
+    unit: totem({ hp: 920, damage: 0, hitSpeed: 1, range: 0, attackShape: 'none', targets: [], lifetime: 40 }),
+    skills: [sk('elixir_gen', { interval: 5, hpCostPct: 0 })], role: ['building', 'support'],
   },
   {
     id: 'chamnu', name: 'Châm Nữ', rarity: 'R', type: 'totem', cost: 4,
@@ -476,8 +476,8 @@ export const CARDS: CardDef[] = [
   },
   {
     id: 'tucmenh', name: 'Triệu Hồi - Tục Mệnh', rarity: 'SSR', type: 'spell', cost: 3,
-    short: 'Thức thần ta tử vong trong vùng hóa linh hồn đánh tiếp 5 giây.',
-    description: 'Tạo vùng 3 ô trong 3 giây. Thức thần phe ta tử vong sẽ hóa linh hồn bất tử, tiếp tục chiến đấu thêm 5 giây rồi tan biến.',
+    short: 'Chỉ thả trên đất ta hoặc gần đơn vị ta. Thức thần ta tử vong trong vùng hóa linh hồn đánh tiếp 5 giây.',
+    description: 'Chỉ dùng được trong phạm vi phe ta hoặc khi có đơn vị phe ta ở gần. Tạo vùng 3 ô trong 3 giây. Thức thần phe ta tử vong sẽ hóa linh hồn bất tử, tiếp tục chiến đấu thêm 5 giây rồi tan biến.',
     color: 0xc9b8ff, accent: 0x5a3fa0, glyph: '命', shape: 'spell',
     spell: spell({ effect: 'rebirth', radius: 3, duration: 3, params: { spiritTime: 5 } }),
     skills: [], role: ['buffSpell'],
@@ -492,10 +492,10 @@ export const CARDS: CardDef[] = [
   },
   {
     id: 'matbao', name: 'Bí Thuật - Báo Nhãn', rarity: 'SR', type: 'spell', cost: 1,
-    short: 'Đồng minh tầm xa +2 ô tầm đánh, làm lộ kẻ địch ẩn nấp.',
-    description: 'Đồng minh tầm xa trong vùng được +2 ô tầm đánh. Kẻ địch tàng hình hoặc ẩn trong rừng trong vùng bị lộ suốt thời gian hiệu lực.',
+    short: 'Đồng minh tầm xa +1 ô tầm đánh, làm lộ kẻ địch ẩn nấp.',
+    description: 'Đồng minh tầm xa trong vùng được +1 ô tầm đánh. Kẻ địch tàng hình hoặc ẩn trong rừng trong vùng bị lộ suốt thời gian hiệu lực.',
     color: 0xff8a8a, accent: 0x7a1a1a, glyph: '眼', shape: 'spell',
-    spell: spell({ effect: 'hawkeye', radius: 5, duration: 5, params: { range: 2 } }),
+    spell: spell({ effect: 'hawkeye', radius: 5, duration: 5, params: { range: 1 } }),
     skills: [], role: ['buffSpell'],
   },
   // ------------------------------------------------------------------ batch 5 (new spells)
@@ -518,9 +518,9 @@ export const CARDS: CardDef[] = [
   {
     id: 'trutatien', name: 'Tru Tà Tiễn', rarity: 'R', type: 'spell', cost: 3,
     short: 'Mưa tên phủ vùng rộng, gây sát thương.',
-    description: 'Ba đợt mưa tên trút xuống vùng rộng, tổng cộng 240 sát thương lên mọi kẻ địch (kể cả trên không). Đền chỉ nhận 75.',
+    description: 'Ba đợt mưa tên trút xuống vùng rộng, tổng cộng 215 sát thương lên mọi kẻ địch (kể cả trên không). Đền chỉ nhận 68.',
     color: 0xd8c08a, accent: 0x5a3a1a, glyph: '箭', shape: 'spell',
-    spell: spell({ effect: 'arrow_rain', damage: 240, towerDamage: 75, radius: 3.5, params: { volleys: 3, gap: 0.35 } }),
+    spell: spell({ effect: 'arrow_rain', damage: 215, towerDamage: 68, radius: 3.5, params: { volleys: 3, gap: 0.35 } }),
     skills: [], role: ['damageSpell'],
   },
   {
@@ -544,15 +544,15 @@ export const CARDS: CardDef[] = [
     short: 'Bắn sao băng từ đền chính, gây sát thương lớn.',
     description: 'Đạn phép bay từ đền chính tới điểm chọn rồi nổ, gây 560 sát thương lên kẻ địch xung quanh. Đền nhận 170.',
     color: 0x7ad8ff, accent: 0x1a2a5a, glyph: '流', shape: 'spell',
-    spell: spell({ effect: 'meteor', damage: 560, towerDamage: 170, radius: 1.8, projectileSpeed: 11 }),
+    spell: spell({ effect: 'meteor', damage: 560, towerDamage: 170, radius: 1.5, projectileSpeed: 11 }),
     skills: [], role: ['damageSpell'],
   },
   {
     id: 'tinhhoa', name: 'Tịnh Hóa', rarity: 'N', type: 'spell', cost: 1,
-    short: 'Giải trừ mọi hiệu ứng xấu cho phe ta trong vùng nhỏ và +20% tốc chạy 2.5 giây.',
-    description: 'Ánh sáng thanh tẩy giải trừ choáng, ngủ, trói, làm chậm, thiêu đốt, giảm hồi máu và khóa nội tại khỏi phe ta trong vùng, đồng thời tăng 20% tốc chạy trong 2.5 giây.',
+    short: 'Giải trừ mọi hiệu ứng xấu cho phe ta trong vùng nhỏ và +20% tốc chạy 1.5 giây.',
+    description: 'Ánh sáng thanh tẩy giải trừ choáng, ngủ, trói, làm chậm, thiêu đốt, giảm hồi máu và khóa nội tại khỏi phe ta trong vùng, đồng thời tăng 20% tốc chạy trong 1.5 giây.',
     color: 0xf4f0d0, accent: 0x6ab0a0, glyph: '浄', shape: 'spell',
-    spell: spell({ effect: 'purify', radius: 2 }),
+    spell: spell({ effect: 'purify', radius: 2, params: { haste: 1.5 } }),
     skills: [], role: ['buffSpell'],
   },
   {
@@ -838,10 +838,10 @@ export const CARDS: CardDef[] = [
   {
     id: 'nhatmuc', name: 'Nhất Mục Liên', rarity: 'SSR', type: 'shikigami', cost: 5,
     short: 'Định kỳ tạo khiên gió dày cho đồng minh; khiên vỡ đẩy lùi kẻ địch.',
-    description: 'Mỗi 8 giây tạo khiên chặn 260 sát thương cho các thức thần đồng minh trong 3 ô. Khi khiên, kẻ địch trong 1.8 ô bị đẩy lùi một chút.',
+    description: 'Mỗi 10 giây tạo khiên chặn 260 sát thương cho các thức thần đồng minh trong 3 ô. Khi khiên, kẻ địch trong 1.8 ô bị đẩy lùi một chút.',
     color: 0x9ad8e8, accent: 0xffffff, glyph: '目', shape: 'spirit',
     unit: unit({ hp: 1000, damage: 80, hitSpeed: 1.3, range: 3, projectileSpeed: 11, targetLayers: GROUND_AIR, radius: 0.46 }),
-    skills: [sk('wind_shield', { interval: 8, radius: 3, amount: 260, duration: 6, knockRadius: 1.8, knock: 1.2 })], role: ['support', 'ranged'],
+    skills: [sk('wind_shield', { interval: 10, radius: 3, amount: 260, duration: 6, knockRadius: 1.8, knock: 1.2 })], role: ['support', 'ranged'],
   },
   {
     id: 'hoadieu', name: 'Hoa Điểu Quyển', rarity: 'SSR', type: 'shikigami', cost: 5,
@@ -874,7 +874,7 @@ export const CARDS: CardDef[] = [
     short: 'Phe ta hồi quỷ hỏa nhanh hơn 20%. Định kỳ tích 3 cầu ánh trăng, phóng ra khi đánh.',
     description: 'Khi có trên sân, phe ta hồi quỷ hỏa nhanh hơn 20%. Mỗi 6 giây tạo 3 cầu; đòn đánh kế tiếp phóng cả 3 cầu, gây nổ 1.2 ô và tạo khiên 120 cho bản thân trong 3 giây.',
     color: 0xc8d8ff, accent: 0xfff0a0, glyph: '月', shape: 'spirit',
-    unit: unit({ hp: 620, damage: 60, hitSpeed: 1.3, range: 4, projectileSpeed: 11, movement: 'air', targetLayers: GROUND_AIR, radius: 0.44, mass: 4 }),
+    unit: unit({ hp: 620, damage: 54, hitSpeed: 1.3, range: 3.6, projectileSpeed: 11, movement: 'air', targetLayers: GROUND_AIR, radius: 0.44, mass: 4 }),
     skills: [sk('elixir_boost', { value: 0.2 }), sk('moon_orbs', { interval: 6, count: 3, radius: 1.2, mul: 0.6, shield: 120, shieldTime: 3 })], role: ['air', 'ranged', 'support'],
   },
   {
@@ -895,18 +895,18 @@ export const CARDS: CardDef[] = [
   },
   {
     id: 'thienco', name: 'Thiên Cơ', rarity: 'SSR', type: 'shikigami', cost: 5,
-    short: 'Đủ 5 đòn thì hồi 1 quỷ hỏa và phóng sóng lớn rộng 3 ô tới rìa bản đồ, đẩy lùi kẻ địch.',
-    description: 'Mỗi đòn thứ 5 hồi 1 quỷ hỏa và phóng một cơn sóng rộng 3 ô chạy thẳng tới rìa bản đồ, gây 150 sát thương (công trình 40%) và đẩy lùi mọi kẻ địch trên đường.',
+    short: 'Đủ 6 đòn thì hồi 1 quỷ hỏa và phóng sóng lớn rộng 3 ô tới rìa bản đồ, đẩy lùi kẻ địch.',
+    description: 'Mỗi đòn thứ 6 hồi 1 quỷ hỏa và phóng một cơn sóng rộng 3 ô chạy thẳng tới rìa bản đồ, gây 150 sát thương (công trình 40%) và đẩy lùi mọi kẻ địch trên đường.',
     color: 0x4a8ad8, accent: 0xe0f4ff, glyph: '姫', shape: 'lady',
-    unit: unit({ hp: 880, damage: 79, hitSpeed: 1.3, range: 4.5, projectileSpeed: 11, targetLayers: GROUND_AIR, movement: 'water', radius: 0.45 }),
-    skills: [sk('tidal_wave', { every: 5, width: 3, damage: 150, knock: 1.5, elixir: 1, speed: 8 })], role: ['ranged', 'aoe'],
+    unit: unit({ hp: 880, damage: 79, hitSpeed: 1.3, range: 4, projectileSpeed: 11, targetLayers: GROUND_AIR, movement: 'water', radius: 0.45 }),
+    skills: [sk('tidal_wave', { every: 6, width: 3, damage: 150, knock: 1.5, elixir: 1, speed: 8 })], role: ['ranged', 'aoe'],
   },
   {
     id: 'bisa', name: 'Bì Sa Thiên Môn', rarity: 'SSR', type: 'shikigami', cost: 5,
     short: 'Sát thương lớn lên công trình. Bị đánh thì cứng dần: +5% giảm thương và tốc chạy, tối đa 20%.',
     description: 'Mỗi lần nhận sát thương được thêm 5% giảm sát thương và 5% tốc chạy (tối đa 20%, mỗi 0.5 giây cộng một lần).',
     color: 0xc8a040, accent: 0x3a2a1a, glyph: '毘', shape: 'giant',
-    unit: unit({ hp: 1850, damage: 224, hitSpeed: 1.5, targets: BUILDINGS, sight: 99, radius: 0.6, mass: 10 }),
+    unit: unit({ hp: 1670, damage: 200, hitSpeed: 1.5, targets: BUILDINGS, sight: 99, radius: 0.6, mass: 10 }),
     skills: [sk('harden', { per: 0.05, max: 0.2, cooldown: 0.5 })], role: ['tank', 'siege'],
   },
 
@@ -966,8 +966,8 @@ export const CARDS: CardDef[] = [
     short: 'Triệu 2 Xà Ma, mỗi Xà Ma mới +5% ATK (tối đa 8 tầng, không mất). Đủ 4 tầng: cường hóa vĩnh viễn, đòn đánh nổ tím diện rộng, hút máu, miễn 25% sát thương.',
     description: 'Khi xuất trận triệu hồi 2 Xà Ma. Thức thần đồng minh tử trận trong 4.5 ô hóa thành Xà Ma (tối đa 8). Mỗi lần thêm Xà Ma, tích 1 tầng buff (tối đa 8), mỗi tầng +5% ATK và không biến mất theo thời gian. Đủ 4 tầng thì cường hóa vĩnh viễn: đòn đánh gây nổ tím trong vùng rộng và hút máu, bản thân và các Xà Ma miễn 25% sát thương. Khi nhận sát thương chí tử, tiêu hao một Xà Ma để hồi 20% máu tối đa.',
     color: 0x5a2a7a, accent: 0xb04aff, glyph: '蛇', shape: 'giant',
-    unit: unit({ hp: 3000, damage: 95, hitSpeed: 1.4, speed: MED, range: 3.5, projectileSpeed: 10, targetLayers: GROUND_AIR, radius: 0.62, mass: 12 }),
-    skills: [sk('serpent_lord', { spawn: 2, radius: 4.5, cap: 8, atk: 0.05, empower: 4, dr: 0.25, blastR: 2.6, blastMul: 0.6, steal: 0.3, heal: 0.2 })], role: ['tank', 'dps'],
+    unit: unit({ hp: 2700, damage: 85, hitSpeed: 1.4, speed: MED, range: 3.5, projectileSpeed: 10, targetLayers: GROUND_AIR, radius: 0.62, mass: 12 }),
+    skills: [sk('serpent_lord', { spawn: 2, radius: 4.5, cap: 8, atk: 0.05, empower: 4, dr: 0.25, blastR: 2.6, blastMul: 0.55, steal: 0.3, heal: 0.2 })], role: ['tank', 'dps'],
   },
   // ------------------------------------------------------------------ batch 6: Bách Quỷ (no art yet, placeholder sprites)
   {
