@@ -361,7 +361,7 @@ export class AdminPanel {
     const cards = rankCards(stats, this.tierType, this.tierMode);
     const since = new Date(stats.since).toLocaleDateString('vi-VN');
     return `${matchFilters}${this.tierTable(cards)}
-      <div class="muted small">Dữ liệu từ ${since} · Thẻ chưa có trận tính điểm bắt đầu ở hạng B.</div>`;
+      <div class="muted small">Dữ liệu từ ${since} · Điểm = 50% hiệu quả (thắng khi có thẻ so với không có) + 50% mức được chọn; hạng theo thứ tự xếp.</div>`;
   }
 
   private tierTable(cards: { card: CardDef; tier: (typeof CARD_TIERS)[number]; tip?: string }[]) {
