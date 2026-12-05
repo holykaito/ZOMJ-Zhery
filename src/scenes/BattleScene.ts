@@ -1,4 +1,5 @@
 // Battle Arena scene: runs the World simulation on a fixed timestep and renders it.
+import { badgesFor, drawBadges, eyeMarks } from './statusBadges';
 import Phaser from 'phaser';
 import { World, type MatchResult, type MatchRules } from '../combat/World';
 import { AIController } from '../ai/AIController';
@@ -636,6 +637,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
 
+  private eyeMap = new Map<number, { n: number; fuse: boolean }>();
   private stackLabels = new Map<number, Phaser.GameObjects.Text>();
   /** Glowing purple-silver number over a unit (empty text hides it). */
   private stackLabel(id: number, text: string, x: number, y: number) {
@@ -837,10 +839,12 @@ export class BattleScene extends Phaser.Scene {
       type = (u.kind === 'totem' ? 'Đại linh' : 'Thức thần') + (enemy ? ' · Phe địch' : '');
     }
     // active effects on the unit (statuses, shield, flags)
-    const NAMES: Record<string, string> = { slow: 'Chậm', stun: 'Choáng', root: 'Trói', healCut: 'Giảm hồi máu', burn: 'Bỏng', atkSlow: 'Chậm đánh', sleep: 'Ngủ', vuln: 'Chịu thêm sát thương', weaken: 'Yếu đi', morph: 'Biến hình', poison: 'Độc', chaos: 'Rối loạn', atkUp: 'Tăng công', hasteAtk: 'Tăng tốc đánh', hasteMove: 'Tăng tốc chạy', defUp: 'Tăng thủ', rangeUp: 'Tăng tầm', mend: 'Hồi phục' };
+    const NAMES: Record<string, string> = { slow: 'Chậm', stun: 'Choáng', root: 'Trói', healCut: 'Giảm hồi máu', burn: 'Bỏng', atkSlow: 'Chậm đánh', sleep: 'Ngủ', vuln: 'Chịu thêm sát thương', weaken: 'Yếu đi', morph: 'Biến hình', poison: 'Độc', chaos: 'Rối loạn', atkUp: 'Tăng công', hasteAtk: 'Tăng tốc đánh', hasteMove: 'Tăng tốc chạy', defUp: 'Tăng thủ', rangeUp: 'Tăng tầm', mend: 'Hồi phục', mute: 'Câm lặng', taunt: 'Khiêu khích', slowMove: 'Chậm chạy', rangedDef: 'Giảm sát thương tầm xa' };
     const eff: string[] = [];
-    for (const st of u.statuses) { const n = NAMES[st.type]; if (n && !eff.includes(n)) eff.push(`${n} ${st.remaining.toFixed(1)}s`); }
+    for (const st of u.statuses) { const n = st.key === 'erode' ? `Ăn mòn x${Math.round(st.value / (this.world.getUnit(st.sourceId)?.skill('toxic_flame')?.params.erode ?? 0.05))}` : st.key === 'soulfire' ? 'Ấn linh hồn lửa' : NAMES[st.type]; if (n && !eff.includes(n)) eff.push(`${n} ${st.remaining.toFixed(1)}s`); }
     if (u.shield > 0) eff.push(`Khiên ${Math.round(u.shield)}`);
+    const eyeN = this.eyeMap.get(u.id); if (eyeN) eff.push(`Tà Nhãn x${eyeN.n}`);
+    if (u.poisonStacks > 0) eff.push(`Lông độc x${u.poisonStacks}`);
     if (u.silenced > 0 && !eff.some((e) => e.startsWith('Câm'))) eff.push('Câm lặng');
     if (u.asleep && !eff.some((e) => e.startsWith('Ngủ'))) eff.push('Ngủ');
     if (u.rooted && !eff.some((e) => e.startsWith('Trói'))) eff.push('Trói');
@@ -1136,6 +1140,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // units
+    eyeMarks(this.world, this.eyeMap);
     for (const v of this.views.values()) {
       const u = v.unit;
       v.flash -= dt;
@@ -1307,6 +1312,7 @@ export class BattleScene extends Phaser.Scene {
       const w = u.boss ? 92 : u.kind === 'totem' ? 40 : 28 + u.radius * 10;
       this.hpBar(o, px, headY - 6, w, u.boss ? 9 : 5, u.hp / u.maxHp, u.boss ? 0xe0402a : sideCol, false, 0, u.shield / u.maxHp);
       if (u.boss) o.lineStyle(2, 0xffd27a, 1).strokeRect(px - w / 2 - 2, headY - 8, w + 4, 13);
+      drawBadges(o, px, headY + (u.kind === 'totem' && Number.isFinite(u.lifetime) && u.lifetime < 5000 ? 5 : 1), badgesFor(this.world, u, this.eyeMap), t);
       if (u.kind === 'totem' && Number.isFinite(u.lifetime) && u.lifetime < 5000) {
         const k = Math.max(0, Math.min(1, u.lifetime / (u.stats.lifetime ?? 1)));
         o.fillStyle(0xe8d9a8, 0.9).fillRect(px - w / 2, headY + 1, w * k, 2);

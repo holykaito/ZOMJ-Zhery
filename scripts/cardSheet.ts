@@ -2,6 +2,7 @@
 // editable, how they read from the game data and how an edited value maps back to balance.json.
 import { CARDS, getCard } from '../src/data/cards';
 import { TOWERS, LEVELS, MATCH, REWARDS, ARENA, CHESTS, CHEST_KINDS, STARTER, startLevel, type ChestKind } from '../src/data/config';
+import { describeAt } from '../src/cards/Describe';
 import { unitStatsAt, spellDamageAt } from '../src/cards/CardStats';
 import type { CardDef, UnitStats } from '../src/data/types';
 
@@ -86,6 +87,7 @@ export function unitCols(type: 'shikigami' | 'totem'): (Col<UnitRow> & { unitKey
     { header: 'Kỹ năng (sửa ở sheet Tham số kỹ năng)', width: 34, kind: 'calc', get: (r) => r.def.skills.map((s) => SKILL_NAME[s.id] ?? s.id).join(', ') || '-' },
     { header: 'Tóm tắt', width: 36, kind: 'edit', text: true, get: (r) => r.def.short, cardKey: 'short' },
     { header: 'Mô tả đầy đủ', width: 60, kind: 'edit', text: true, get: (r) => r.def.description, cardKey: 'description' },
+    { header: 'Mô tả hiển thị cấp 1 (tự tính, chỉ đọc)', width: 60, kind: 'calc', get: (r) => describeAt('def' in (r as any) ? (r as any).def : (r as any), 1) },
   ];
 }
 export function unitRows(type: 'shikigami' | 'totem'): UnitRow[] {
@@ -114,6 +116,7 @@ export function spellCols(): (Col<CardDef> & { spellKey?: string; cardKey?: 'cos
     { header: `Sát thương cấp ${LEVELS.max} (tự tính)`, width: 11, kind: 'calc', get: (d) => d.spell!.damage ? spellDamageAt(d, LEVELS.max).damage : '-' },
     { header: 'Tóm tắt', width: 36, kind: 'edit', text: true, get: (d) => d.short, cardKey: 'short' },
     { header: 'Mô tả đầy đủ', width: 60, kind: 'edit', text: true, get: (d) => d.description, cardKey: 'description' },
+    { header: 'Mô tả hiển thị cấp 1 (tự tính, chỉ đọc)', width: 60, kind: 'calc', get: (r) => describeAt('def' in (r as any) ? (r as any).def : (r as any), 1) },
   ];
 }
 export const spellRows = () => CARDS.filter((c) => c.type === 'spell').sort(byRarity);

@@ -1,1 +1,343 @@
-{}
+{
+  "cards": {
+    "colunghoa": {
+      "description": "Đòn đánh gắn ấn linh hồn lửa lên thức thần địch trong {soul_flame.duration} giây, giảm {soul_flame.slow%} tốc đánh. Mục tiêu mang ấn tử vong thì nhận 1 quỷ hỏa."
+    },
+    "limieu": {
+      "description": "Tấn công thức thần địch sẽ khiêu khích, chúng buộc phải tấn công Li Miêu trong {taunt_hit.duration} giây."
+    },
+    "yenyenla": {
+      "description": "Đánh thường tạo một vùng khói trắng quanh mục tiêu ({smoke_screen.duration} giây): thức thần địch trong vùng giảm {smoke_screen.atkSlow%} tốc đánh, và đồng minh trong vùng giảm {smoke_screen.rangedDef%} sát thương nhận từ các đòn đánh từ xa."
+    },
+    "huebitho": {
+      "description": "Cắm cờ cá chép tại vị trí triệu hồi (tồn tại {carp_flag.duration} giây) hồi {carp_flag.healPct%} máu tối đa mỗi 0.5 giây cho đồng minh xung quanh; khi cờ biến mất nhận 1 quỷ hỏa. Thức thần địch bị nhắm tới nếu cách thức thần này trong {carp_flag.pullRange} ô sẽ bị cần câu kéo lại trước mặt (hồi chiêu {carp_flag.pullCd} giây)."
+    },
+    "bachmucquy": {
+      "description": "Khi tấn công có {multi_eye.chance%} đánh thêm một mục tiêu xung quanh. Mỗi đòn trúng tích Tà Nhãn lên mục tiêu; đủ {multi_eye.stacks} tầng sẽ phát nổ sau {multi_eye.fuse} giây, gây thêm sát thương lên mục tiêu và có {multi_eye.elixirChance%} làm phe địch mất 1 quỷ hỏa."
+    },
+    "thanhco": {
+      "description": "Đánh thường gây hiệu ứng độc lên mục tiêu. Thức thần và Đại linh địch mỗi lần bị tấn công sẽ bị tích tầng ăn mòn: mỗi tầng khiến chúng chịu thêm {toxic_flame.erode%} sát thương từ mọi nguồn (tối đa {toxic_flame.cap} tầng, {toxic_flame.erodeTime} giây)."
+    },
+    "phanquan": {
+      "description": "Mỗi đòn đánh bay xa tới {death_glyph.len} ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao."
+    },
+    "daxoa": {
+      "description": "Sau mỗi {water_jet.every} đòn đánh sẽ bắn một tia nước gây sát thương ra khoảng cách {water_jet.len} ô trước mặt."
+    },
+    "ngusoantan": {
+      "description": "Vùng mũi tên giảm {move_slow_hit.value%} tốc chạy của chúng trong {move_slow_hit.duration} giây."
+    },
+    "battuonghothien": {
+      "description": "Đánh thường sẽ tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu: tráo máu tối đa, công, tốc đánh và tốc chạy. Mỗi {fox_zone.interval} giây tạo một vùng hồ ly ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh."
+    },
+    "diemma": {
+      "description": "Mỗi đòn đánh gây Câm lặng lên thức thần và Đại linh. Nếu mục tiêu là thức thần có {mute_hit.morphChance%} biến hình trong {mute_hit.morphDuration} giây. Kẻ địch trong phạm vi {summon_seal.radius} ô quanh Diêm Ma không thể hồi sinh hoặc tạo ra vật triệu hồi."
+    },
+    "battrihoa": {
+      "description": "Tạo kết giới giúp bản thân và đồng minh +{butterfly_barrier.haste%} tốc đánh và +{butterfly_barrier.dmg%} sát thương. Khi tử trận hóa thành bướm, sau {butterfly_barrier.eggTime} giây hồi sinh với {butterfly_barrier.revive%} HP, +{butterfly_barrier.rageAtk%} ATK, chuyển sang cận chiến, gây sát thương xung quanh. Hiệu ứng biến đổi chỉ kích hoạt 1 lần."
+    },
+    "quythiet": {
+      "description": "Tấn công mục tiêu dưới {executioner.t1%} HP sẽ chém thêm một nhát bằng {executioner.slash%} sát thương; nếu dưới {executioner.t2%} HP sẽ chém vùng, gây {executioner.t1%} sát thương thực cho các mục tiêu."
+    },
+    "hoang": {
+      "description": "Đánh thường tích tầng, đủ {astral.max} tầng sẽ vào trạng thái chiêm tinh, rơi {astral.count} thiên xung quanh, mỗi viên gây {astral.mul%} sát thương. Kẻ địch tử trận do thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống."
+    },
+    "sontho": {
+      "description": "Đồng minh trong {aura_buff.radius} ô được +{aura_buff.atk%} sát thương và +{aura_buff.move%} tốc chạy."
+    },
+    "toaphu": {
+      "description": "Cứ {elixir_gen.interval} giây tạo 1 Quỷ hỏa, mỗi lần mất {elixir_gen.hpCostPct%} máu tối đa."
+    },
+    "huynhthao": {
+      "description": "Mỗi đòn hồi {heal_on_attack.amount@} máu cho đồng minh mất máu nhiều nhất trong {heal_on_attack.radius} ô."
+    },
+    "tieudo": {
+      "description": "Nối dây với tối đa {damage_link.maxLinks} đồng minh trong {damage_link.radius} ô; sát thương bất kỳ ai trong nhóm nhận được chia đều cho cả nhóm."
+    },
+    "thietthu": {
+      "description": "Mỗi đòn đánh sẽ nảy tiếp tới {chain.bounces} kẻ địch trong {chain.radius} ô, mỗi lần nảy còn {chain.falloff%} sát thương (tối đa nảy thêm {chain.bounces} kẻ địch)"
+    },
+    "binhdung": {
+      "description": "Mỗi {petrify_pulse.interval} giây choáng kẻ địch trong {petrify_pulse.radius} ô trong {petrify_pulse.duration} giây."
+    },
+    "docnhan": {
+      "description": "Khi bị đơn vị tấn công, phản {thorns.pct%} sát thương về kẻ đánh."
+    },
+    "tuyetnu": {
+      "description": "Lăn một quả cầu tuyết to dần, đến điểm cuối tầm cầu vỡ, gây thêm {snowball.bonus%} sát thương. Tấn công gây làm chậm {slow_on_hit.value%} tốc chạy và tốc đánh trong {slow_on_hit.duration} giây."
+    },
+    "khuyenthan": {
+      "description": "Chọn đồng minh gần nhất làm chủ; khi chủ bị tấn công thì lao vào kẻ đó. Mỗi đòn +{frenzy.perStack%} sát thương và tốc đánh, tối đa {frenzy.maxStacks} tầng; {guardian_bond.duration} giây không đánh thì mất hết."
+    },
+    "daohoa": {
+      "description": "Mỗi {heal_share.interval} giây hồi {heal_share.amount@} máu cho đồng minh mất máu nhiều nhất trong {heal_share.radius} ô, và ½ lượng đó cho đồng minh trong {heal_share.shareRadius} ô quanh mục tiêu."
+    },
+    "bachvo": {
+      "description": "Đòn đánh tạo kết giới {hell_ring.radius} ô bám theo mục tiêu, giảm {hell_ring.healCut%} hồi máu của chúng."
+    },
+    "bachlang": {
+      "description": "Mỗi lần người chơi triệu hồi thêm một Bạch Lang sau khi Bạch Lang này ra sân, Bạch Lang được +{summon_haste.per%} tốc đánh (cộng dồn tối đa {summon_haste.max} lần = +50%)."
+    },
+    "cotnu": {
+      "description": "Tàng hình và +{stealth.speedBuff%} tốc chạy khi di chuyển; hiện hình khi đánh, {stealth.revealTime} giây không đánh lại tàng hình."
+    },
+    "haiphuong": {
+      "description": "Mỗi {wave.interval} giây tạo sóng {wave.radius} ô: {wave.damage@} sát thương cho kẻ địch, hồi {wave.heal@} máu cho thức thần phe ta."
+    },
+    "tuuthon": {
+      "description": "Cứ {rage_stacks.interval} giây tích 1 tầng Say rượu (tối đa {rage_stacks.maxStacks}), mỗi tầng +{rage_stacks.perStack%} sát thương. Đủ {rage_stacks.maxStacks} tầng: hút máu {rage_stacks.lifesteal%} sát thương gây ra."
+    },
+    "tymoc": {
+      "description": "Khi hạ gục mục tiêu, gây nổ {kill_explode.radius} ô bằng {kill_explode.pct%} sát thương đòn đó."
+    },
+    "hoangxuyen": {
+      "description": "Đòn đánh nuốt mọi hiệu ứng có lợi của mục tiêu, kể cả khiên và dây liên kết. Mỗi hiệu ứng bị nuốt +{devour_buffs.perBuff%} sát thương đòn đó."
+    },
+    "daithiencau": {
+      "description": "Tạo lốc tấn công liên tục, sát thương tăng thêm {tornado.ramp%} sau mỗi nhịp. Bản thân được gió bao bọc, chặn hiệu ứng khống chế đầu tiên."
+    },
+    "thanhhang": {
+      "description": "Mỗi đòn trúng có {elixir_steal.chance%} cơ hội cướp 1 Quỷ hỏa của đối phương. Lộ kẻ địch tàng hình và vô hiệu hóa ẩn nấp trong rừng."
+    },
+    "luongdien": {
+      "description": "Đòn lẻ gây choáng {dual_face.stun} giây. Đòn chẵn hồi {dual_face.heal@} máu cho bản thân."
+    },
+    "bingan": {
+      "description": "Gây sát thương liên tục và hồi máu bằng {lifesteal.pct%} sát thương gây ra; mỗi lần trúng có {cc_chance.chance%} cơ hội trói chân {cc_chance.duration} giây."
+    },
+    "thanlong": {
+      "description": "Mỗi tia sét có {cc_chance.chance%} cơ hội choáng {cc_chance.duration} giây."
+    },
+    "bachhoaho": {
+      "description": "Mỗi lần trúng làm bỏng {burn_on_hit.dps@} sát thương/giây trong {burn_on_hit.duration} giây. Mỗi đòn liên tiếp lên cùng một mục tiêu tăng thêm {focus_ramp.perHit%} sát thương, đổi mục tiêu thì quay về ban đầu."
+    },
+    "khongtuoc": {
+      "description": "Mỗi đòn bắn {feather_fan.count} chiếc lông xanh theo hình quạt. Mỗi {cleanse_aura.interval} giây giải mọi hiệu ứng xấu (kể cả khóa nội tại) cho đồng minh trong {cleanse_aura.radius} ô."
+    },
+    "quybinh": {
+      "description": "Khi có thức thần tử trận trong xung quanh Quỷ Binh Bộ, chúng hóa thành Đao Quỷ Binh hoặc Cung Quỷ Binh ngẫu nhiên, (tối đa {raise_soldiers.cap} quỷ binh cùng lúc)."
+    },
+    "batchio": {
+      "description": "Mỗi đòn đẩy lùi mục tiêu {knockback.distance} ô."
+    },
+    "tranmo": {
+      "description": "Sát thương tăng theo lượng máu đã mất. Khi dưới {low_hp_rage.roarBelow%} máu, cứ mỗi {low_hp_rage.roarEvery} giây gầm lên, giúp đồng minh xung quanh tăng {low_hp_rage.roarAtk%} tấn công trong {low_hp_rage.roarTime} giây."
+    },
+    "tycau": {
+      "description": "Mỗi {summon_pups.interval} giây triệu hồi một Tiểu Tỳ Cầu. Khi bị phá hủy hoặc hết thời gian tồn tại sẽ bung ra thêm {summon_pups.onDeath} Tiểu Tỳ Cầu."
+    },
+    "hoalinh": {
+      "description": "Cứ mỗi {elixir_gen.interval} giây tạo ra 1 quỷ hỏa cho phe ta."
+    },
+    "chamnu": {
+      "description": "Mỗi đòn thứ {pct_strike.every} gây thêm sát thương bằng {pct_strike.pct%} máu tối đa của mục tiêu."
+    },
+    "hohoa": {
+      "description": "Lửa hồ ly bao quanh trong {fire_aura.radius} ô, thiêu đốt liên tục mọi kẻ địch {fire_aura.dmg@} sát thương mỗi {fire_aura.tick} giây. Khi bị phá hủy hoặc hết thời gian sẽ nổ, gây {death_blast.damage@} sát thương trong {death_blast.radius} ô."
+    },
+    "nguyetma": {
+      "description": "Mỗi {morph_shot.interval} giây biến hình thức thần địch mạnh nhất trong tầm thành thỏ nhỏ trong {morph_shot.duration} giây."
+    },
+    "thehon": {
+      "description": "Thức thần phe ta trong {soul_share.radius} ô chuyển {soul_share.pct%} sát thương nhận vào sang Thế Hồn."
+    },
+    "tieuhac": {
+      "description": "Mỗi {heal_wave.interval} giây hồi {heal_wave.amount@} máu cho mọi thức thần phe ta trong {heal_wave.radius} ô."
+    },
+    "tinh": {
+      "description": "Đồng minh trong {_spell.radius} ô được tăng {_spell.value%} sát thương trong {_spell.duration} giây."
+    },
+    "thu": {
+      "description": "Mọi đền phe ta nhận khiên hấp thụ {_spell.shield} sát thương trong {_spell.duration} giây, thả ở đâu cũng được."
+    },
+    "troi": {
+      "description": "Kẻ địch trong vùng bị trói chân, không thể di chuyển và chịu thêm 15% sát thương trong {_spell.duration} giây."
+    },
+    "sinh": {
+      "description": "Đồng minh trong {_spell.radius} ô được giảm {_spell.value%} sát thương phải nhận trong {_spell.duration} giây."
+    },
+    "luyenguc": {
+      "description": "Tạo vùng {_spell.radius} ô trong {_spell.duration} giây, gây {_spell.damage@} sát thương mỗi {_spell.tick} giây cho thức thần địch (không ảnh hưởng đại linh và đền)."
+    },
+    "tatphong": {
+      "description": "Đồng minh trong {_spell.radius} ô được tăng {_spell.value%} tốc đánh và {_spell.value%} tốc chạy trong {_spell.duration} giây."
+    },
+    "tucmenh": {
+      "description": "Chỉ dùng được trong phạm vi phe ta hoặc khi có đơn vị phe ta ở gần. Tạo vùng {_spell.radius} ô trong {_spell.duration} giây. Thức thần phe ta tử vong sẽ hóa linh hồn bất tử, tiếp tục chiến đấu thêm {_spell.spiritTime} giây rồi tan biến."
+    },
+    "loiquang": {
+      "description": "{_spell.max} kẻ địch trong vùng bị một tia sét đánh trúng; thức thần và đại linh bị choáng {_spell.stun} giây."
+    },
+    "matbao": {
+      "description": "Đồng minh tầm xa trong vùng được +{_spell.range} ô tầm đánh. Kẻ địch tàng hình hoặc ẩn trong rừng trong vùng bị lộ suốt thời gian hiệu lực."
+    },
+    "minhdiep": {
+      "description": "Tạo vùng trong {_spell.duration} giây. Thức thần địch trong vùng bị giảm {_spell.healCut%} hồi máu; cứ mỗi {_spell.tick} giây có {_spell.chance%} bị ru ngủ {_spell.sleep} giây."
+    },
+    "anhphan": {
+      "description": "Sau {_spell.delay} giây, mỗi thức thần phe ta trong vùng sinh ra một ảnh phân thân có cùng sức đánh nhưng chỉ {_spell.hp%} máu. Ảnh phân thân tan biến sau {_spell.life} giây và không kích hoạt hiệu ứng khi chết."
+    },
+    "trutatien": {
+      "description": "Ba đợt mưa tên trút xuống vùng rộng, tổng cộng {_spell.damage@} sát thương lên mọi kẻ địch (kể cả trên không). Đền chỉ nhận {_spell.towerDamage@}."
+    },
+    "tinhchu": {
+      "description": "Ấn sao giáng xuống, thức thần địch trong vùng bị khóa nội tại {_spell.duration} giây (mất kỹ năng, lộ diện nếu đang tàng hình hoặc độn thổ)."
+    },
+    "tientri": {
+      "description": "Cánh phượng hoàng xanh ban phước, thức thần phe ta trong vùng nhận {_spell.charges} ấn hồi phục (giữ {_spell.duration} giây). Mỗi lần bị tấn công tiêu 1 ấn và hồi {_spell.heal@} máu."
+    },
+    "luutinh": {
+      "description": "Đạn phép bay từ đền chính tới điểm chọn rồi nổ, gây {_spell.damage@} sát thương lên kẻ địch xung quanh. Đền nhận {_spell.towerDamage@}."
+    },
+    "tinhhoa": {
+      "description": "Ánh sáng thanh tẩy giải trừ choáng, ngủ, trói, làm chậm, thiêu đốt, giảm hồi máu và khóa nội tại khỏi phe ta trong vùng, đồng thời tăng 20% tốc chạy trong {_spell.haste} giây."
+    },
+    "quythansach": {
+      "description": "Phù ấn đỏ phủ vùng rộng, đại linh và đền của đối phương trong vùng chịu thêm {_spell.value%} sát thương trong {_spell.duration} giây."
+    },
+    "phatran": {
+      "description": "Ba đợt sóng âm bay từ đền chính tới vùng chọn, mỗi đợt đẩy lùi kẻ địch {_spell.push1} ô. Đợt thứ ba đẩy {_spell.push3} ô và làm choáng {_spell.stun} giây."
+    },
+    "thandieu": {
+      "description": "Ba tia sáng từ trời đánh vào {_spell.rays} kẻ địch mạnh nhất trong vùng (thức thần hoặc đại linh), gây {_spell.damage@} sát thương, giảm {_spell.atkSlow%} tốc đánh và {_spell.weaken%} sát thương trong {_spell.duration} giây."
+    },
+    "lyngu": {
+      "description": "Mỗi {ally_shield.interval} giây tạo khiên chặn {ally_shield.amount@} sát thương trong {ally_shield.duration} giây cho thức thần đồng minh trong {ally_shield.radius} ô (gồm cả bản thân)."
+    },
+    "trungsu": {
+      "description": "Mỗi {heal_pulse.interval} giây hồi {heal_pulse.amount@} máu cho đồng minh trong {heal_pulse.radius} ô. Mỗi lần trúng đòn có {evade.chance%} cơ hội chỉ nhận {evade.reduce%} sát thương."
+    },
+    "anhhoa": {
+      "description": "Khi đánh, tạo một cánh hoa bay quanh (tối đa {petal_bloom.max}). Mỗi cánh gây {petal_bloom.pct%} sát thương cho kẻ địch trúng phải và hồi {petal_bloom.heal@} máu cho đồng minh yếu nhất trong phạm vi."
+    },
+    "khieuca": {
+      "description": "Thức thần đồng minh tử vong xung quanh sẽ hóa thành quan tài {coffin.coffinHp@} máu. Nếu quan tài không bị phá sau {coffin.time} giây, đồng minh hồi sinh với {coffin.revive%} máu (mỗi đơn vị một lần)."
+    },
+    "nhandien": {
+      "description": "Mỗi đòn hút {forest_drain.pct%} sát thương thành máu. Khi đứng trong rừng: sát thương +{forest_drain.forestDmg%} và hút {forest_drain.forestPct%}."
+    },
+    "tram": {
+      "description": "Mỗi đòn đánh tối đa 3 kẻ địch. Lông ghim trên người địch; đủ {poison_feathers.stacks} lông sẽ nổ, gây {poison_feathers.pct%} máu tối đa (đền và đại linh {poison_feathers.buildingPct%})."
+    },
+    "hoaphung": {
+      "description": "Sau {phoenix.every} lần đánh, đòn tiếp theo gây x{phoenix.bigMul} sát thương và choáng {phoenix.stun} giây. Lần đầu tử vong hóa thành trứng lửa ({phoenix.eggHp%} máu); nếu không bị phá trong {phoenix.eggTime} giây sẽ tái sinh với {phoenix.revive%} máu, nổ {phoenix.blastRadius} ô gây {phoenix.blastDmg@} sát thương và đẩy lùi kẻ địch."
+    },
+    "huan": {
+      "description": "{deathless.delay} giây sau khi ra sân, Huân gắn kết với {deathless.elixir} thức thần đồng minh mạnh nhất gần đó (hiện vòng nguyệt quế nhỏ): đồng minh này không thể tử vong khi ở trong {deathless.radius} ô quanh Huân, chừng nào Huân còn sống. Bất tử biến mất khi đồng minh đó đã chịu tổng sát thương tích lũy vượt quá {deathless.cap%} máu tối đa. Khi Huân tử vong, nhận lại {deathless.elixir} quỷ hỏa. Tầm đánh của Huân bằng tầm buff ({deathless.radius} ô)."
+    },
+    "vannien": {
+      "description": "Khi tử trận để lại một cây trúc tại chỗ (tối đa {bamboo_mark.max} cây mỗi bên). Lần triệu hồi Vạn Niên Trúc sau đó có thể đặt lên cây trúc này và không phải chờ triệu hồi."
+    },
+    "tieuloc": {
+      "description": "Sau {ram_state.idle} giây không tấn công, chuyển sang trạng thái húc: +{ram_state.speed%} tốc chạy và không bị trói chân. Đòn đánh đầu tiên trong trạng thái này gây thêm {ram_state.bonus%} sát thương, đẩy lùi {ram_state.knock} ô và làm choáng {ram_state.stun}s."
+    },
+    "dungsi": {
+      "description": "Khi bị tiêu diệt, mỗi chiến linh phát nổ gây {death_blast.damage@} sát thương cho kẻ địch trong {death_blast.radius} ô, và có {death_blast.refund%} hoàn trả {death_blast.soul} quỷ hỏa (tối đa {death_blast.refundMax} mỗi lần triệu hồi)."
+    },
+    "dongnam": {
+      "description": "Khi tử trận, tạo khiên chặn {death_shield.amount@} sát thương trong {death_shield.duration} giây cho thức thần đồng minh trong {death_shield.radius} ô."
+    },
+    "dongnu": {
+      "description": "Mỗi {blood_heal.interval} giây, nếu có đồng minh bị thương trong {blood_heal.radius} ô, tự mất {blood_heal.pct%} máu tối đa và hồi đúng lượng đó cho từng thức thần đồng minh xung quanh."
+    },
+    "tamvi": {
+      "description": "Mỗi đòn đánh thứ {triple_strike.every} cào liền {triple_strike.hits} nhát."
+    },
+    "hapxuyet": {
+      "description": "Mỗi đòn hút {lifesteal.pct%} sát thương gây ra thành máu."
+    },
+    "batnha": {
+      "description": "Kẻ địch trúng đòn bị Khóa nội tại trong {silence_on_hit.duration} giây."
+    },
+    "huyda": {
+      "description": "Tạo kết giới {bamboo_grove.radius} ô quanh bản thân: bản thân và thức thần đồng minh giảm {bamboo_grove.reduce%} sát thương nhận vào; mỗi khi bị đánh có {bamboo_grove.chance%} cơ hội nhận 1 quỷ hỏa (tối đa 1 lần mỗi {bamboo_grove.cooldown}s)."
+    },
+    "danglung": {
+      "description": "Khi chạm kẻ địch sẽ tự phát nổ, gây sát thương cho mọi kẻ địch trong {kamikaze.radius} ô."
+    },
+    "giac": {
+      "description": "Mỗi lần đánh vào đại linh hoặc đền tăng {siege_haste.per%} tốc đánh (tối đa {siege_haste.max%})."
+    },
+    "quanho": {
+      "description": "Khi còn {bamboo_tube.threshold%} máu sẽ chui vào ống trúc (1 lần): ống trúc có {bamboo_tube.hpPct%} máu tối đa và không tấn công. Ống trúc vỡ, hoặc {bamboo_tube.idle} giây không bị đánh, hồ ly chui ra với lượng máu như lúc chui vào. Khi các Quản Hồ cùng đánh một mục tiêu, sát thương tăng {focus_fire.bonus%}."
+    },
+    "sondong": {
+      "description": "Mỗi đòn làm choáng đại linh hoặc đền {stun_buildings.duration} giây. Đứng gần khu vực có đá thì giảm {rock_guard.reduce%} sát thương nhận vào."
+    },
+    "khoiloi": {
+      "description": "Mục tiêu trong {puppet.meleeRange} ô bị đánh nhanh gần gấp 3 lần."
+    },
+    "minhvuong": {
+      "description": "Khi triệu hồi thì tạo kết giới {peacock_barrier.radius} ô trong {peacock_barrier.duration} giây, kẻ địch trong đó giảm {peacock_barrier.value%} tốc đánh. Mỗi đòn mọc thêm một đuôi công; đủ {peacock_tails.stacks} đuôi thì phóng {peacock_tails.count} lông công theo hình quạt {peacock_tails.volleys} lần."
+    },
+    "nhatmuc": {
+      "description": "Mỗi {wind_shield.interval} giây tạo khiên chặn {wind_shield.amount@} sát thương cho các thức thần đồng minh trong {wind_shield.radius} ô. Khi khiên, kẻ địch trong {wind_shield.knockRadius} ô bị đẩy lùi một chút."
+    },
+    "hoadieu": {
+      "description": "Mỗi đòn đánh sẽ có chim bay về hồi {bird_heal.heal@} máu cho đồng minh yếu nhất trong {bird_heal.radius} ô. Mỗi {bird_bloom.interval} giây hồi {bird_bloom.heal@} máu cho thức thần đồng minh trong {bird_bloom.radius} ô."
+    },
+    "nhathiencau": {
+      "description": "Khi trúng hiệu ứng khống chế hoặc debuff, tự giải trừ sau {quick_cleanse.delay} giây."
+    },
+    "hodiep": {
+      "description": "Cứ mỗi {note_heal.interval} giây, hồi {note_heal.amount@} máu cho thức thần đồng minh yếu nhất trong {note_heal.radius} ô, đồng thời giải trừ khống chế của thức thần được hồi."
+    },
+    "truynguyet": {
+      "description": "Khi có trên sân, phe ta hồi quỷ hỏa nhanh hơn {elixir_boost.value%}. Mỗi {moon_orbs.interval} giây tạo {moon_orbs.count} cầu; đòn đánh kế tiếp phóng cả {moon_orbs.count} cầu, gây nổ {moon_orbs.radius} ô và tạo khiên {moon_orbs.shield@} cho bản thân trong {moon_orbs.shieldTime} giây."
+    },
+    "thucmong": {
+      "description": "Khi triệu hổi, các mục tiêu trong {sleep_wave.spawnRadius} ô bị Ngủ {sleep_wave.spawnDur} giây. Mỗi đòn có {sleep_wave.chance%} cơ hội làm kẻ địch đang thức bị Ngủ {sleep_wave.dur} giây."
+    },
+    "hongdiep": {
+      "description": "Gây sát thương đều ghim lá phong lên kẻ địch trong {maple_mark.duration} giây. Kẻ địch có lá phong tử vong sẽ nổ, gây {maple_mark.damage@} sát thương. Mỗi {maple_pulse.interval} giây, gây {maple_pulse.damage@} sát thương cho các kẻ địch trong {maple_pulse.radius} ô xung quanh."
+    },
+    "thienco": {
+      "description": "Mỗi đòn thứ {tidal_wave.every} hồi {tidal_wave.elixir} quỷ hỏa và phóng một cơn sóng rộng {tidal_wave.width} ô chạy thẳng tới rìa bản đồ, gây {tidal_wave.damage@} sát thương (công trình 40%) và đẩy lùi mọi kẻ địch trên đường."
+    },
+    "bisa": {
+      "description": "Mỗi lần nhận sát thương được thêm {harden.per%} giảm sát thương và {harden.per%} tốc chạy (tối đa {harden.max%}, mỗi {harden.cooldown} giây cộng một lần)."
+    },
+    "hacdong": {
+      "description": "Cứ mỗi {dark_spin.perLost%} máu đã mất, có thêm {dark_spin.chance%} cơ hội xoáy thêm {dark_spin.mul} nhát. Lần đầu lẽ ra tử vong sẽ giữ {dark_spin.mul} máu và không thể tuột máu trong {last_stand.duration} giây."
+    },
+    "sonphong": {
+      "description": "Mỗi đòn đánh cùng lúc 2 mục tiêu. Tàng hình khi đứng trong rừng. Rời rừng được +{forest_ghost.haste%} tốc chạy trong {forest_ghost.hasteTime} giây. Đòn đánh lên thức thần địch gây Độc và Cấm hồi máu {venom_hit.duration} giây."
+    },
+    "yaodaoji": {
+      "description": "Sau khi tiêu diệt một đơn vị, đòn đánh kế tiếp lao thẳng tới mục tiêu trong {blade_dash.reach} ô rồi chém thêm một nhát nữa."
+    },
+    "kimnguco": {
+      "description": "Triệu hồi Cá Vàng cùng chiến đấu, gọi lại sau {goldfish.respawn} giây nếu cá chết. Cá Vàng sẽ gánh chịu {goldfish.share%} sát thương bản thân nhận. Mỗi {goldfish.every} lần bản thân hoặc Cá Vàng tấn công, lần đánh tiếp sẽ đánh {goldfish.every} mục tiêu."
+    },
+    "tinhhung": {
+      "description": "Khi ra sân, thức thần địch trong {chaos_caster.radius} ô bị Hỗn loạn {chaos_caster.duration} giây. Mỗi đòn đánh có {chaos_caster.chance%} cơ hội gây Hỗn loạn {chaos_caster.duration} giây."
+    },
+    "tieutung": {
+      "description": "Khi đánh có {pine_nuts.chance%} biến hình mục tiêu trong {pine_nuts.duration} giây. Lần đầu bị tấn công sẽ phát nổ quanh bản thân, gây {pine_nuts.damage@} sát thương và làm chậm {pine_nuts.slow%} cho các kẻ địch, rồi nhảy lùi {pine_nuts.hop} ô."
+    },
+    "batky": {
+      "description": "Khi xuất trận triệu hồi {serpent_lord.spawn} Xà Ma. Thức thần đồng minh tử trận trong {serpent_lord.radius} ô hóa thành Xà Ma (tối đa {serpent_lord.cap}). Mỗi lần thêm Xà Ma, tích 1 tầng buff (tối đa {serpent_lord.cap}), mỗi tầng +{serpent_lord.atk%} ATK và không biến mất theo thời gian. Đủ {serpent_lord.empower} tầng thì cường hóa vĩnh viễn: đòn đánh gây nổ tím trong vùng rộng và hút máu, bản thân và các Xà Ma miễn {serpent_lord.dr%} sát thương. Khi nhận sát thương chí tử, tiêu hao một Xà Ma để hồi {serpent_lord.heal%} máu tối đa."
+    },
+    "manhba": {
+      "description": "Khi triệu hồi gây Câm lặng {charge_rush.mute} giây cho kẻ địch xung quanh. Sau {charge_rush.delay} giây di chuyển vào trạng thái xung kích: +{charge_rush.speed%} tốc chạy; lần tấn công đầu tiên gây {charge_rush.mul%} sát thương rồi kết thúc xung kích. Khi đang xung kích mà va vào thức thần địch sẽ hất chúng ra một chút và gây Câm lặng {charge_rush.mute} giây."
+    },
+    "ngonlinh": {
+      "description": "Khi có mặt trên chiến trường, phe đối thủ giảm {elixir_tax.regen%} tốc độ hồi quỷ hỏa. Cứ mỗi {elixir_tax.every} thẻ đối thủ sử dụng, thẻ tiếp theo +{elixir_tax.add} quỷ hỏa yêu cầu. Khi bị tấn công, kẻ tấn công có {word_curse.chance%} bị Câm lặng {word_curse.duration} giây (mỗi mục tiêu hồi {word_curse.cooldown} giây)."
+    },
+    "choithan": {
+      "description": "Khi triệu hồi tạo hiệu ứng quét xung quanh, xóa mọi buff và khiên của thức thần địch trong {sweep_buffs.radius} ô."
+    },
+    "codocsu": {
+      "description": "Đòn đánh gây độc lên thức thần địch. Khi kẻ địch đang nhiễm độc tử vong, độc lan sang các thức thần quanh nó (trong {poison_moth.spread} ô)."
+    },
+    "thucphatquy": {
+      "description": "Sau mỗi {smoke_cone.every} lần đánh thường sẽ thả một làn khói hình nón 90 độ, gây sát thương và đẩy lùi {smoke_cone.knock} ô, đồng thời ngắt các dạng trạng thái xung kích."
+    },
+    "vunu": {
+      "description": "Sau mỗi {rain_dance.every} giây (lần đầu {rain_dance.first} giây) tạo một vùng mưa quanh bản thân trong {rain_dance.duration} giây, hóa giải mọi hiệu ứng bất lợi và khống chế của đồng minh xung quanh (trừ biến hình). Kẻ địch trong cơn mưa giảm {rain_dance.slow%} tốc đánh và {rain_dance.slow%} tốc chạy."
+    },
+    "bachdongtu": {
+      "description": "Mỗi đòn đánh tạo một cây cờ tròn trắng ở mục tiêu và gây sát thương trong phạm vi. Đồng minh đứng trong phạm vi cây cờ nhận khiên {flag_shield.amount@} sát thương trong {flag_shield.duration} giây mỗi lần Bạch Đồng Tử tấn công."
+    }
+  }
+}

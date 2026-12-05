@@ -5,6 +5,7 @@
 import Phaser from 'phaser';
 import type { World } from '../combat/World';
 import { getCard } from '../data/cards';
+import { describeAt } from '../cards/Describe';
 import { MATCH, ARENA } from '../data/config';
 import type { CardDef } from '../data/types';
 import { canDeploy, deployRects } from '../cards/Deploy';
@@ -636,7 +637,7 @@ export class BattleHUD {
     this.info.art.setTexture(artKey(this.scene, id)).setDisplaySize(96, 96).setVisible(true);
     this.info.title.setText(d.name);
     this.info.meta.setText(`${d.rarity} · ${TYPE_LABEL[d.type]} · ${d.cost} quỷ hỏa${unitCount(d) > 1 ? ` · ${unitCount(d)} đơn vị` : ''}`);
-    this.info.body.setText(d.description);
+    this.info.body.setText(describeAt(d, 1));
   }
 
   update() {
