@@ -9,10 +9,12 @@ import type { AdminOp } from '../core/adminOps';
 import { richHtml } from '../core/richText';
 import { defaultsOf, liveOverrides, applyLive, storeBalance } from '../data/liveBalance';
 import type { CardOverride } from '../data/balance';
+import type { CardDef } from '../data/types';
 import { CARD_TIERS, rankCards, type TierCardFilter, type TierModeFilter, type TierStats } from './cardTiers';
+import { rankTheoryCards, THEORY_CRITERIA, THEORY_LEVEL } from './theoryTiers';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const av = (id: string, cls = 'av', alt = '') => `<img class="${cls}" src="${cardArtUrl(id)}" alt="${esc(alt)}" title="${esc(nm(id))}" draggable="false"/>`;
+const av = (id: string, cls = 'av', alt = '', tip?: string) => `<img class="${cls}" src="${cardArtUrl(id)}" alt="${esc(alt)}" ${tip ? `data-tip="${esc(tip)}"` : `title="${esc(nm(id))}"`} draggable="false"/>`;
 const nm = (id: string) => { try { return getCard(id).name; } catch { return id; } };
 const pct = (w: number, g: number) => (g ? Math.round((w / g) * 100) : 0);
 const RES: Record<string, string> = { win: 'Thắng', lose: 'Thua', draw: 'Hòa' };
@@ -23,6 +25,7 @@ const MOVE: Record<string, string> = { ground: 'Đất', air: 'Bay', water: 'Nư
 const MODE: Record<string, string> = { explore: 'Thám hiểm', barrier: 'Phá kết giới', test: 'Thử nghiệm' };
 const TIER_MODES = { all: 'Tổng hợp', explore: 'Thám hiểm', barrier: 'Phá kết giới', pvp: 'PvP' };
 const TIER_TYPES = { all: 'Tất cả thẻ', shikigami: 'Thức thần', totem: 'Đại linh', spell: 'Phép thuật' };
+const TIER_SOURCES = { matches: 'Theo trận', theory: 'Lý thuyết' };
 
 type U = { user_id: string; username: string | null; is_admin?: boolean; gold: number; saved_at: string | null; created_at?: string | null };
 type AdminMatch = { created_at: string; mode: string; result: 'win' | 'lose' | 'draw'; secs: number | null; deck: string[]; opp_deck?: string[] | null };
@@ -41,6 +44,7 @@ export class AdminPanel {
   private matches: AdminMatch[] | null = null;
   private stats: { ov: any; cards: any[]; pairs: any[] } | null = null;
   private sTab: 'win' | 'use' | 'combo' | 'tier' = 'win';
+  private tierSource: keyof typeof TIER_SOURCES = 'matches';
   private tierType: TierCardFilter = 'all';
   private tierMode: TierModeFilter = 'all';
   private tierStats?: TierStats | 'loading' | 'error';
@@ -307,12 +311,12 @@ export class AdminPanel {
   private statsView() {
     const s = this.stats;
     const head = `<div class="row"><b class="grow">Tổng quan</b><button class="btn sm" data-action="adm-stats">${s ? 'Làm mới' : 'Tải số liệu'}</button></div>`;
-    if (!s) return `<div class="panel">${head}<div class="muted small">Chỉ tính các trận đánh (Thám hiểm, Phá kết giới, PvP), không tính Thử nghiệm.</div></div>`;
+    const tabs = `<div class="seg adm-tabs adm-stat-tabs">${([['win', 'Tỉ lệ thắng'], ['use', 'Tỉ lệ dùng'], ['combo', 'Dùng cùng'], ['tier', 'Tier list']] as const).map(([k, l]) => `<button class="${this.sTab === k ? 'on' : ''}" data-action="adm-stab" data-v="${k}">${l}</button>`).join('')}</div>`;
+    if (!s) return `<div class="panel">${head}</div><div class="panel">${tabs}${this.sTab === 'tier' ? this.tierView() : ''}</div>`;
     const ov = s.ov ?? {};
     const total = Number(ov.matches_total) || 0;
     const cell = (k: string, v: unknown) => `<div class="pf"><span class="muted small">${k}</span><b class="num">${v ?? 0}</b></div>`;
     const bar = (w: number, g: number) => `<span class="adm-bar"><i style="width:${Math.min(100, pct(w, g))}%"></i></span><b class="num">${pct(w, g)}%</b>`;
-    const tabs = `<div class="seg adm-tabs adm-stat-tabs">${([['win', 'Tỉ lệ thắng'], ['use', 'Tỉ lệ dùng'], ['combo', 'Dùng cùng'], ['tier', 'Tier list']] as const).map(([k, l]) => `<button class="${this.sTab === k ? 'on' : ''}" data-action="adm-stab" data-v="${k}">${l}</button>`).join('')}</div>`;
     let body = '';
     if (this.sTab === 'win') {
       const list = [...s.cards].sort((a, b) => pct(b.wins, b.games) - pct(a.wins, a.games) || b.games - a.games);
@@ -336,21 +340,34 @@ export class AdminPanel {
     const buttons = (labels: Record<string, string>, selected: string, action: string, group: string) =>
       `<div class="adm-tier-filters" role="group" aria-label="${group}">${Object.entries(labels).map(([id, label]) =>
         `<button type="button" data-action="${action}" data-v="${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}</div>`;
-    const filters = buttons(TIER_TYPES, this.tierType, 'adm-tier-type', 'Loại thẻ') +
-      buttons(TIER_MODES, this.tierMode, 'adm-tier-mode', 'Chế độ đấu');
+    const filters = buttons(TIER_SOURCES, this.tierSource, 'adm-tier-source', 'Cách xếp hạng') +
+      buttons(TIER_TYPES, this.tierType, 'adm-tier-type', 'Loại thẻ');
+    if (this.tierSource === 'theory') {
+      const cards = rankTheoryCards(this.tierType).map(({ card, tier, score, points }) => {
+        const breakdown = THEORY_CRITERIA.map(([label, max], i) => `${label} ${points[i]}/${max}`).join(' · ');
+        return { card, tier, tip: `${card.name} · ${score}/100. ${card.short} · ${breakdown}` };
+      });
+      return `${filters}<div class="muted small">Chấm ở cấp ${THEORY_LEVEL} theo chỉ số và kỹ năng. Chạm hoặc rê chuột lên avatar để xem điểm.</div>${this.tierTable(cards)}`;
+    }
+
+    const matchFilters = filters + buttons(TIER_MODES, this.tierMode, 'adm-tier-mode', 'Chế độ đấu');
     const stats = this.tierStats;
-    if (!stats || stats === 'loading') return filters + '<div class="muted small" role="status">Đang tải tier list…</div>';
-    if (stats === 'error') return filters + '<div class="muted small" role="status">Không tải được tier list. Kiểm tra phase10-admin-card-tiers.sql trên Supabase rồi bấm Làm mới.</div>';
+    if (!stats || stats === 'loading') return matchFilters + '<div class="muted small" role="status">Đang tải tier list…</div>';
+    if (stats === 'error') return matchFilters + '<div class="muted small" role="status">Không tải được tier list. Kiểm tra phase10-admin-card-tiers.sql trên Supabase rồi bấm Làm mới.</div>';
 
     const cards = rankCards(stats, this.tierType, this.tierMode);
+    const since = new Date(stats.since).toLocaleDateString('vi-VN');
+    return `${matchFilters}${this.tierTable(cards)}
+      <div class="muted small">Dữ liệu từ ${since} · Thẻ chưa có trận tính điểm bắt đầu ở hạng B.</div>`;
+  }
+
+  private tierTable(cards: { card: CardDef; tier: (typeof CARD_TIERS)[number]; tip?: string }[]) {
     const rows = CARD_TIERS.map((tier) => {
       const avatars = cards.filter((row) => row.tier === tier)
-        .map(({ card }) => av(card.id, 'av', card.name)).join('');
+        .map(({ card, tip }) => av(card.id, 'av', card.name, tip)).join('');
       return `<tr><th scope="row" data-tier="${tier}">${tier}</th><td><div class="adm-tier-avatars">${avatars}</div></td></tr>`;
     }).join('');
-    const since = new Date(stats.since).toLocaleDateString('vi-VN');
-    return `${filters}<table class="adm-tier-table" aria-label="Tier list"><tbody>${rows}</tbody></table>
-      <div class="muted small">Dữ liệu từ ${since} · Thẻ chưa có trận tính điểm bắt đầu ở hạng B.</div>`;
+    return `<table class="adm-tier-table" aria-label="Tier list"><tbody>${rows}</tbody></table>`;
   }
 
   // ---- actions
@@ -423,11 +440,15 @@ export class AdminPanel {
       else if (a === 'adm-pick') { this.f.confirm = ''; this.f.warn = ''; this.sel = this.users.find((u) => u.user_id === el.dataset.id) ?? null; this.matches = null; this.ucards = null;
         if (this.sel) { const id = this.sel.user_id; this.redraw(); const [m, c] = await Promise.all([cloud.adminRpc<AdminMatch[]>('admin_user_matches', { target: id }).catch(() => []), cloud.adminRpc('admin_user_cards', { target: id }).catch(() => ({}))]); if (this.sel?.user_id === id) { this.matches = m; this.ucards = c; } } }
       else if (a === 'adm-back') this.sel = null;
-      else if (a === 'adm-stats') { this.combos = {}; await Promise.all([this.loadStats(), this.loadCombo(), this.sTab === 'tier' ? this.loadTierStats() : Promise.resolve()]); }
+      else if (a === 'adm-stats') { this.combos = {}; await Promise.all([this.loadStats(), this.loadCombo(), this.sTab === 'tier' && this.tierSource === 'matches' ? this.loadTierStats() : Promise.resolve()]); }
       else if (a === 'adm-stab') {
         this.sTab = el.dataset.v as AdminPanel['sTab'];
         if (this.sTab === 'combo') await this.loadCombo();
-        if (this.sTab === 'tier' && this.tierStats === undefined) await this.loadTierStats();
+        if (this.sTab === 'tier' && this.tierSource === 'matches' && this.tierStats === undefined) await this.loadTierStats();
+      }
+      else if (a === 'adm-tier-source') {
+        this.tierSource = el.dataset.v as AdminPanel['tierSource'];
+        if (this.tierSource === 'matches' && this.tierStats === undefined) await this.loadTierStats();
       }
       else if (a === 'adm-tier-type') this.tierType = el.dataset.v as TierCardFilter;
       else if (a === 'adm-tier-mode') this.tierMode = el.dataset.v as TierModeFilter;

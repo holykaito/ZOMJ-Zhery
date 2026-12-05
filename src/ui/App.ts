@@ -1591,7 +1591,7 @@ export class App {
       case 'pf-fav': { const pr = (d.profile ??= {}); const f = (pr.favs ??= []); const i = f.indexOf(el.dataset.id!); if (i >= 0) f.splice(i, 1); else if (f.length < 3) f.push(el.dataset.id!); save(); void online.pushRank(true); this.rerender(); return; }
       case 'pf-avatar-clear': if (d.profile) { delete d.profile.avatar; save(); void online.pushRank(true); } this.rerender(); return;
       case 'ann-toggle': if (this.ann) { if (this.annMin()) localStorage.removeItem('zomj-ann-min'); else localStorage.setItem('zomj-ann-min', String(this.ann.id)); this.rerender(); } return;
-      case 'adm-tier-type': case 'adm-tier-mode': case 'adm-maintenance':
+      case 'adm-tier-type': case 'adm-tier-mode': case 'adm-tier-source': case 'adm-maintenance':
       case 'adm-stab': case 'adm-combo': case 'adm-mtab': case 'adm-mhrs': case 'adm-fmt': case 'adm-ann-post': case 'adm-ann-clear': case 'adm-tab': case 'adm-find': case 'adm-more': case 'adm-row': case 'adm-row-do': case 'adm-row-cancel': case 'adm-warn': case 'adm-wipe': case 'adm-delete': case 'adm-pick': case 'adm-back': case 'adm-stats': case 'adm-matches': case 'adm-op': case 'adm-bulk': case 'adm-ce-row': case 'adm-bless-load': case 'adm-bless-ok': case 'adm-bless-no': case 'adm-bless-all': case 'adm-ce-save': case 'adm-ce-reset': void this.admin.handle(a, el); return;
       case 'acc-tab': this.acc.tab = el.dataset.v as 'login' | 'reg'; cloud.cloudState().msg = ''; this.rerender(); return;
       case 'acc-out-ask': this.acc.confirmOut = true; this.rerender(); return;

@@ -14,6 +14,7 @@ import { canTarget } from '../src/combat/Targeting';
 import { addStatus } from '../src/combat/StatusSystem';
 import { nextWaypoint } from '../src/movement/Pathing';
 import { CARD_TIERS, rankCards, type TierStats } from '../src/ui/cardTiers';
+import { rankTheoryCards, scoreTheoryCard, THEORY_CRITERIA } from '../src/ui/theoryTiers';
 
 let passed = 0;
 function test(name: string, fn: () => void) {
@@ -85,6 +86,24 @@ test('tier list places every card in S–E and shrinks estimates from small samp
   Object.assign(stats.cards[2], { wins: 1, draws: 0, losses: 0, players: 1, delta: 0.5 });
   assert.equal(xichInPvp().tier, 'B');
   assert.ok(xichInPvp().score > 50 && xichInPvp().score < 52);
+});
+test('theory ranks the full catalog independently and reacts to cost, timing and control strength', () => {
+  const all = rankTheoryCards('all');
+  assert.equal(all.length, CARDS.length);
+  for (const { score, tier, points } of all) {
+    assert.ok(CARD_TIERS.includes(tier));
+    assert.ok(points.every((p, i) => Number.isFinite(p) && p >= 0 && p <= THEORY_CRITERIA[i][1]));
+    assert.equal(score, points.reduce((a, p) => a + p, 0));
+  }
+  for (const type of ['shikigami', 'totem', 'spell'] as const) {
+    assert.deepEqual(rankTheoryCards(type), all.filter(({ card }) => card.type === type));
+  }
+  const unit = getCard('xich');
+  const base = scoreTheoryCard(unit);
+  assert.ok(scoreTheoryCard({ ...unit, cost: unit.cost + 4 }).points[0] < base.points[0]);
+  assert.ok(scoreTheoryCard({ ...unit, unit: { ...unit.unit!, firstHitDelay: 3 } }).points[1] < base.points[1]);
+  const root = getCard('troi');
+  assert.ok(scoreTheoryCard(root).points[2] > scoreTheoryCard({ ...root, spell: { ...root.spell!, duration: 1 } }).points[2]);
 });
 
 console.log('Rules');
