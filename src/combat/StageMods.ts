@@ -90,7 +90,9 @@ function realCard(id: string) {
 function conjure(w: World, side: 0 | 1, id: string, x: number, y: number, o: { name?: string; elite?: number; life?: number; color?: number; perm?: boolean } = {}) {
   const def = getCard(realCard(id));
   const lv = w.levelOf(side, def.id);
+  w.cardSpawn = true; // stage waves are not summons: Diêm Ma's seal never stops them
   const u = w.spawnUnit(def, side, Math.max(0.6, Math.min(ARENA.width - 0.6, x)), y, lv);
+  w.cardSpawn = false;
   if (o.name) u.name = o.name;
   if (o.color !== undefined) u.color = o.color;
   if (o.elite) {
@@ -235,7 +237,9 @@ function spawnBoss(w: World, b: NonNullable<StageModRules['boss']>) {
   const def = getCard(realCard(b.card));
   const lv = w.levelOf(1, def.id) + 1;
   s.bossCount++;
+  w.cardSpawn = true;
   const u = w.spawnUnit(def, 1, ARENA.width / 2, 9.5, lv);
+  w.cardSpawn = false;
   // each return hits a bit harder
   const stronger = 1 + 0.15 * (s.bossCount - 1);
   u.stats = { ...u.stats, hp: Math.round(u.stats.hp * b.hp), damage: Math.round(u.stats.damage * b.dmg * stronger), radius: u.stats.radius * 1.35, mass: u.stats.mass * 3 };

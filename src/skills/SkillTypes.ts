@@ -40,5 +40,7 @@ export interface SkillImpl {
   onDeath?(w: World, u: Unit, s: SkillRuntime): void;
   /** u woke up from a dormant state that this skill started. */
   onRevive?(w: World, u: Unit, s: SkillRuntime): void;
+  /** A charge (xung kích) state of u was interrupted (Thực Phát Quỷ's smoke). */
+  onChargeBreak?(w: World, u: Unit, s: SkillRuntime): void;
   onAllyDamaged?(w: World, u: Unit, s: SkillRuntime, ally: Unit, amount: number, source: Unit): void;
 }

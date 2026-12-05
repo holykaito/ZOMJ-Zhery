@@ -4,6 +4,7 @@ import { isDebuff } from '../entities/Status';
 import type { World } from './World';
 import { ARENA } from '../data/config';
 import { modsUnitMul } from './StageMods';
+import { canTarget } from './Targeting';
 
 /** Water movers inside the river: +1 tile attack range and +10% damage. */
 export const RIVER_BONUS = { range: 1, damage: 0.1 };
@@ -15,11 +16,12 @@ export function addStatus(u: Unit, type: StatusType, duration: number, value: nu
   }
   // Towers can be shielded but ignore crowd control.
   if (u.kind !== 'shikigami' && type === 'morph') return;
+  if (u.kind === 'tower' && (type === 'mute' || type === 'taunt')) return;
   if (u.kind === 'tower' && (type === 'stun' || type === 'root' || type === 'slow' || type === 'atkSlow')) return;
   if (type === 'root' && u.silenced <= 0 && (u.hasSkill('unrootable') || u.skill('ram_state')?.mem.on)) return;
   if (u.dormant > 0 && isDebuff({ type } as Status)) return;
   // Đại Thiên Cẩu's wind guard eats the first crowd-control effect.
-  if (type === 'stun' || type === 'sleep' || type === 'root' || type === 'morph' || type === 'chaos') {
+  if (type === 'stun' || type === 'sleep' || type === 'root' || type === 'morph' || type === 'chaos' || type === 'mute') {
     const wg = u.skill('wind_guard');
     if (wg && !wg.mem.broke && !u.statuses.some((s) => s.key === key)) {
       wg.mem.broke = 1;
@@ -44,7 +46,7 @@ export function removeStatuses(u: Unit, pred: (s: Status) => boolean): number {
 
 /** Tick durations, burns, and recompute the unit's modifiers. */
 export function updateStatuses(w: World, u: Unit, dt: number) {
-  let asleep = false, rangeUp = 0, moveMul = 1, atkSpdMul = 1, dmgMul = 1, takenMul = 1, healMul = 1, stunned = false, rooted = false, morphed = false, chaos = false, pine = false;
+  let asleep = false, rangeUp = 0, moveMul = 1, atkSpdMul = 1, dmgMul = 1, takenMul = 1, healMul = 1, stunned = false, rooted = false, morphed = false, chaos = false, pine = false, bun = false, muted = false, rangedTaken = 1, tauntSrc: Unit | null = null;
   for (const s of u.statuses) {
     s.remaining -= dt;
     switch (s.type) {
@@ -58,7 +60,11 @@ export function updateStatuses(w: World, u: Unit, dt: number) {
       case 'hasteAtk': atkSpdMul *= 1 + s.value; break;
       case 'hasteMove': moveMul *= 1 + s.value; break;
       case 'defUp': takenMul *= 1 - s.value; break;
-      case 'morph': morphed = true; if (s.value === 2) pine = true; break;
+      case 'morph': morphed = true; if (s.value === 2) pine = true; if (s.value === 3) bun = true; break;
+      case 'mute': muted = true; break;
+      case 'taunt': { const src = w.getUnit(s.sourceId); if (src && src.alive && canTarget(u, src)) tauntSrc = src; break; }
+      case 'slowMove': moveMul *= 1 - s.value; break;
+      case 'rangedDef': rangedTaken *= 1 - s.value; break;
       case 'chaos': chaos = true; break;
       case 'poison': {
         s.tick = (s.tick ?? 0) + dt;
@@ -100,5 +106,10 @@ export function updateStatuses(w: World, u: Unit, dt: number) {
   u.rooted = rooted;
   u.morphed = morphed;
   u.morphPine = pine;
+  u.morphBun = bun;
+  u.muted = muted && u.kind !== 'tower';
+  u.rangedTakenMul = rangedTaken;
+  if (tauntSrc) { u.forcedTarget = tauntSrc; u.taunted = true; }
+  else if (u.taunted) { u.taunted = false; u.forcedTarget = null; }
   u.chaos = chaos && u.kind === 'shikigami';
 }

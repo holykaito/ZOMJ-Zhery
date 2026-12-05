@@ -1,5 +1,6 @@
 import type { CardDef, UnitStats, Layer } from '../data/types';
 import type { Status } from './Status';
+import { ACTIVE_CAST } from '../skills/activeCast';
 
 const NO_SKILLS: SkillRuntime[] = [];
 
@@ -131,6 +132,18 @@ export class Unit {
   mapleDmg = 0;
   mapleR = 0;
   mapleSrc = 0;
+  /** Câm lặng: cannot cast active skills */
+  muted = false;
+  private mutedList: SkillRuntime[] | null = null;
+  private mutedSrc: SkillRuntime[] | null = null;
+  /** morphed into a steamed bun (Diêm Ma) */
+  morphBun = false;
+  /** in a charge ("xung kích") state: Thực Phát Quỷ's smoke breaks it */
+  charging = false;
+  /** taunted: forced to attack this unit while the Khiêu khích status lasts */
+  taunted = false;
+  /** ranged damage taken multiplier (Yên Yên La's smoke) */
+  rangedTakenMul = 1;
   /** asleep (Thực Mộng Mô): cannot act until hit */
   asleep = false;
   /** >0 while Bát Nhã has locked this unit's passive skills */
@@ -199,7 +212,11 @@ export class Unit {
   }
   /** Skills that currently work: none while silenced (Bát Nhã). */
   get active(): SkillRuntime[] {
-    if (this.silenced <= 0 && !this.morphed) return this.skills;
+    if (this.silenced <= 0 && !this.morphed) {
+      // Câm lặng: no actively cast skills (passives keep working)
+      if (this.muted) { if (!this.mutedList || this.mutedSrc !== this.skills) { this.mutedList = this.skills.filter((s) => !ACTIVE_CAST.has(s.id)); this.mutedSrc = this.skills; } return this.mutedList; }
+      return this.skills;
+    }
     // Nha Thiên Cẩu's self-cleanse is what removes the lock, so it keeps working
     return this.skills.some((s) => s.id === 'quick_cleanse') ? this.skills.filter((s) => s.id === 'quick_cleanse') : NO_SKILLS;
   }

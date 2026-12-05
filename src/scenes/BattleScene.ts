@@ -447,6 +447,18 @@ export class BattleScene extends Phaser.Scene {
     o.lineStyle(1.5, SIDE_COLORS[rel(u.side)], 0.9).strokeEllipse(px, py, 22, 8);
   }
 
+  /** Diêm Ma's curse: the victim becomes a little steamed bun imp. */
+  private drawBun(o: Phaser.GameObjects.Graphics, px: number, py: number, t: number, u: Unit) {
+    const wob = Math.sin(t * 9 + u.id) * 1.5, y = py - 9;
+    o.fillStyle(0x000000, 0.2).fillEllipse(px, py, 20, 6);
+    o.fillStyle(0xfff3dc, 1).fillEllipse(px + wob, y, 20, 16);
+    o.lineStyle(1, 0xd8b88a, 0.9).strokeEllipse(px + wob, y, 20, 16);
+    o.fillStyle(0xe8c8a0, 1).fillCircle(px + wob, y - 8, 2);
+    o.fillStyle(0x6a1a6a, 1).fillTriangle(px + wob - 6, y - 7, px + wob - 3, y - 14, px + wob - 1, y - 7).fillTriangle(px + wob + 1, y - 7, px + wob + 3, y - 14, px + wob + 6, y - 7);
+    o.fillStyle(0x201020, 1).fillCircle(px + wob - 3, y - 1, 1.4).fillCircle(px + wob + 3, y - 1, 1.4);
+    o.lineStyle(1.5, SIDE_COLORS[rel(u.side)], 0.9).strokeEllipse(px, py, 24, 8);
+  }
+
   /** Marks left by the batch-5 spells: blessing feathers, red curse rune, weaken ray glow. */
   private drawSpellMarks(g: Phaser.GameObjects.Graphics, o: Phaser.GameObjects.Graphics, u: Unit, px: number, py: number, t: number) {
     let mend = 0, vuln = false, weak = false;
@@ -1221,7 +1233,7 @@ export class BattleScene extends Phaser.Scene {
       if (u.inForest && u.exposed <= 0 && alpha > 0.82) alpha = 0.82; // hidden in the forest
       a.sprite.setVisible(!u.burrowed && !u.morphed);
       a.sprite.setAlpha(alpha);
-      if (u.morphed) (u.morphPine ? this.drawPineCone(o, px, py - lift, t, u) : this.drawRabbit(o, px, py - lift, t, u));
+      if (u.morphed) (u.morphPine ? this.drawPineCone(o, px, py - lift, t, u) : u.morphBun ? this.drawBun(o, px, py - lift, t, u) : this.drawRabbit(o, px, py - lift, t, u));
       const lordSk = u.cardId === 'batky' ? u.skill('serpent_lord') : u.cardId === 'xama' ? this.world.getUnit(u.ownerId)?.skill('serpent_lord') : undefined;
       if (lordSk && lordSk.mem.emp > this.world.time && v.flash <= 0) {
         a.sprite.setTint(0xe6b4ff);

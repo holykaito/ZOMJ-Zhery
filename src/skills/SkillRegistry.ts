@@ -9,6 +9,7 @@ import { dist } from '../core/math';
 import { ARENA } from '../data/config';
 import { getCard } from '../data/cards';
 import { datan2, dcos, dsin, hyp } from '../core/dmath';
+import { ONI_SKILLS } from './OniSkills';
 
 /** Timer helper: returns true every `interval` seconds. */
 function every(mem: Record<string, any>, key: string, interval: number, dt: number, startFull = false): boolean {
@@ -1142,13 +1143,19 @@ export const SKILLS: Record<string, SkillImpl> = {
       if (s.mem.born === undefined) s.mem.born = w.time;
       const on = w.time - Math.max(u.lastAttackAt, s.mem.born) >= s.params.idle;
       s.mem.on = on;
+      u.charging = on;
       if (!on) return;
       addStatus(u, 'hasteMove', 0.2, s.params.speed, u.id, 'ram');
       if (u.rooted || u.statuses.some((st) => st.type === 'root')) removeStatuses(u, (st) => st.type === 'root');
     },
+    onChargeBreak(w, u, s) {
+      s.mem.born = w.time; s.mem.on = false; u.charging = false;
+      removeStatuses(u, (st) => st.key === 'ram');
+    },
     onBeforeAttack(w, u, s, ctx) {
       if (!s.mem.on) return;
       s.mem.on = false;
+      u.charging = false;
       s.mem.ram = ctx.target.id;
       ctx.damage += u.stats.damage * u.dmgMul * s.params.bonus;
       removeStatuses(u, (st) => st.key === 'ram');
@@ -1694,3 +1701,4 @@ export const SKILLS: Record<string, SkillImpl> = {
   // Thế Hồn: flag; World.damage moves part of the damage allies take onto this totem.
   soul_share: {},
 };
+Object.assign(SKILLS, ONI_SKILLS);

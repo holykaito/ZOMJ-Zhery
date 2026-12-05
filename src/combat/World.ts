@@ -11,7 +11,7 @@ import { dist, directionRow } from '../core/math';
 import { DeckCycle } from '../cards/Deck';
 import { unitStatsAt, spawnList, levelMul } from '../cards/CardStats';
 import { canDeploy } from '../cards/Deploy';
-import { updateStatuses } from './StatusSystem';
+import { updateStatuses, addStatus } from './StatusSystem';
 import { canTarget, findTarget, inRange } from './Targeting';
 import { performAttack } from './Attack';
 import { moveToward, resolveCollisions } from '../movement/Movement';
@@ -53,6 +53,8 @@ export interface DamageOpts {
   shared?: boolean;
   /** carried by a projectile */
   projectile?: boolean;
+  /** Sát thương thực: ignores shields and hits HP directly */
+  trueDmg?: boolean;
 }
 
 /**
@@ -143,8 +145,30 @@ export class World {
   /** Current quỷ hỏa cost of a card for a side (Thám hiểm can shift it by ±1). */
   costOf(side: number, cardId: string) {
     const base = getCard(cardId).cost;
-    return Math.max(1, Math.min(10, base + (this.sides[side].costMod[cardId] ?? 0)));
+    return Math.max(1, Math.min(10, base + (this.sides[side].costMod[cardId] ?? 0) + (this.taxPending[side] && this.elixirTax(1 - side) ? this.elixirTax(1 - side)!.add : 0)));
   }
+  /** Ngôn Linh on the field: the enemy's quỷ hỏa regenerates slower and every few cards the next one costs more. */
+  taxPending = [false, false];
+  taxCount = [0, 0];
+  elixirTax(side: number): { regen: number; every: number; add: number } | null {
+    let best: { regen: number; every: number; add: number } | null = null;
+    for (const u of this.units) {
+      if (!u.alive || u.side !== side || u.deploying || u.dormant > 0) continue;
+      const s = u.active.find((s) => s.id === 'elixir_tax');
+      if (s && (!best || s.params.regen > best.regen)) best = { regen: s.params.regen, every: s.params.every, add: s.params.add };
+    }
+    return best;
+  }
+  /** Is (x, y) inside a seal of the other side (Diêm Ma): no revives and no summons there. */
+  summonBlocked(side: number, x: number, y: number) {
+    for (const u of this.units) {
+      if (!u.alive || u.side === side || u.deploying || u.dormant > 0) continue;
+      for (const s of u.active) if (s.id === 'summon_seal' && dist(u.x, u.y, x, y) <= s.params.radius) return true;
+    }
+    return false;
+  }
+  /** true while cards are being played (cards always deploy; only skill summons can be sealed) */
+  cardSpawn = false;
   levelOf(side: number, cardId: string) {
     return this.sides[side].levels[cardId] ?? 1;
   }
@@ -186,6 +210,11 @@ export class World {
     u.skills = def.skills.map((s) => ({ id: s.id, params: { ...s.params }, mem: {} }));
     u.detect = def.skills.some((s) => s.id === 'detect');
     u.bornAt = this.time;
+    if (!this.cardSpawn && this.summonBlocked(side, x, y)) { // sealed (Diêm Ma): the summon never appears
+      u.alive = false; u.hp = 0;
+      this.emit({ type: 'fx', fx: 'reveal', x, y, side, color: 0xb04aff });
+      return u;
+    }
     modsOnSpawn(this, u);
     this.register(u);
     return u;
@@ -218,6 +247,9 @@ export class World {
       const i = this.bamboo.findIndex((b) => b.side === side && hyp(b.x - x, b.y - y) <= 1.1);
       if (i >= 0) { this.bamboo.splice(i, 1); onBamboo = true; }
     }
+    const tx = this.elixirTax(1 - side);
+    if (this.taxPending[side]) this.taxPending[side] = false;
+    else if (tx && ++this.taxCount[side] >= tx.every) { this.taxCount[side] = 0; this.taxPending[side] = true; }
     st.elixir -= cost;
     st.elixirSpent += cost;
     st.cardsPlayed++;
@@ -231,6 +263,7 @@ export class World {
       const list = spawnList(def);
       const n = list.length;
       const gid = this.nextGroup++;
+      this.cardSpawn = true;
       list.forEach((entry, i) => {
         const a = (i / n) * Math.PI * 2 + (side ? Math.PI : 0);
         const r = n > 1 ? 0.55 + n * 0.08 : 0;
@@ -240,6 +273,7 @@ export class World {
         nu.groupId = gid;
         if (onBamboo) nu.deployTimer = 0; // appears out of the bamboo at once
       });
+      this.cardSpawn = false;
     }
     return { ok: true };
   }
@@ -272,6 +306,7 @@ export class World {
       amount *= 0.2; // 80% less damage from projectiles of units and totems
     }
     let dmg = amount * target.takenMul;
+    if (target.rangedTakenMul < 1 && source && source.kind !== 'tower' && !opts.spell && !opts.dot && source.stats.range >= 2.5) dmg *= target.rangedTakenMul;
     for (const s of target.active) {
       const f = SKILLS[s.id]?.modifyIncoming;
       if (f) dmg = f(this, target, s, dmg, source);
@@ -286,7 +321,7 @@ export class World {
         this.damage(source, g.u, part, { ...opts, shared: true, noLink: true });
       }
     }
-    if (target.shield > 0) {
+    if (target.shield > 0 && !opts.trueDmg) {
       const absorbed = Math.min(target.shield, dmg);
       target.shield -= absorbed;
       dmg -= absorbed;
@@ -396,6 +431,17 @@ export class World {
       }
     }
     if (modsOnKill(this, target)) return;
+    if (target.kind === 'shikigami' && !target.clone) {
+      if (target.statuses.some((s) => s.key === 'soulfire')) this.addElixir(1 - target.side, 1); // Cổ Lung Hỏa's soul-fire mark
+      for (const s of target.statuses) {
+        if (s.type !== 'poison' || !s.spread || s.remaining <= 0) continue;
+        for (const a of this.units) {
+          if (!a.alive || a === target || a.side !== target.side || a.kind !== 'shikigami' || a.burrowed || dist(a.x, a.y, target.x, target.y) > s.spread) continue;
+          addStatus(a, 'poison', s.remaining, s.value, s.sourceId, s.key);
+        }
+        this.emit({ type: 'fx', fx: 'explode', x: target.x, y: target.y, r: s.spread, side: 1 - target.side, color: 0x7fd34a });
+      }
+    }
     target.alive = false;
     target.hp = 0;
     if (target.mapleUntil > this.time) this.mapleBurst(target);
@@ -413,6 +459,7 @@ export class World {
   /** Death-save skills on the victim itself and on its allies (Huân, Hỏa Phụng Hoàng, Khiêu Ca). */
   private trySaveFromDeath(victim: Unit): boolean {
     if (victim.spirit > 0 || victim.noRevive) return false;
+    if (victim.dormant <= 0 && this.summonBlocked(victim.side, victim.x, victim.y)) return false;
     const savers: { g: Unit; s: Unit['skills'][number]; p: number }[] = [];
     for (const g of this.units) {
       if (!g.alive || g.side !== victim.side || g.deploying || g.dormant > 0) continue;
@@ -575,7 +622,7 @@ export class World {
         this.elixirTimer[s] = 0;
         continue;
       }
-      this.elixirTimer[s] += dt * (1 + this.elixirBoost(s) + (s === 1 && this.rules.mods?.aiRush && this.timeLeft <= this.rules.mods.aiRush ? 1.2 : 0));
+      this.elixirTimer[s] += dt * Math.max(0.1, 1 + this.elixirBoost(s) - (this.elixirTax(1 - s)?.regen ?? 0) + (s === 1 && this.rules.mods?.aiRush && this.timeLeft <= this.rules.mods.aiRush ? 1.2 : 0));
       if (!Number.isFinite(this.elixirTimer[s])) this.elixirTimer[s] = 0;
       while (this.elixirTimer[s] >= interval && st.elixir < MATCH.maxElixir) {
         this.elixirTimer[s] -= interval;
@@ -618,7 +665,10 @@ export class World {
       u.moving = false;
       u.state = 'IDLE';
       u.vx = u.vy = 0;
-      if (u.dormant <= 0) this.wake(u);
+      if (u.dormant <= 0) {
+        if (u.dormantKind !== 'tube' && this.summonBlocked(u.side, u.x, u.y)) { u.dormantKind = ''; u.hp = 0; this.kill(u); } // sealed: cannot come back
+        else this.wake(u);
+      }
       return;
     }
     updateStatuses(this, u, dt);

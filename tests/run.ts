@@ -50,7 +50,7 @@ test('every card references existing skills / spells / spawn units', () => {
     if (c.type === 'totem') assert.ok(c.unit!.lifetime! > 0 && c.unit!.speed === 0, `${c.id}: totem needs lifetime`);
     assert.ok(c.cost >= 1 && c.cost <= 10);
   }
-  assert.equal(CARDS.filter((c) => c.type === 'shikigami').length, 77);
+  assert.equal(CARDS.filter((c) => c.type === 'shikigami').length, 98);
   assert.equal(CARDS.filter((c) => c.type === 'totem').length, 14);
   assert.equal(CARDS.filter((c) => c.type === 'spell').length, 20);
 });
@@ -720,4 +720,97 @@ test('v92: Quỷ Binh squad, Trói vulnerability, Sơn Đồng rock guard, Khổ
   const f = (x: any) => SKILLS.rock_guard.modifyIncoming!(w, x, x.skills.find((s: any) => s.id === 'rock_guard'), 100, null);
   assert.equal(Math.round(f(sd)), 70);
   assert.equal(f(sd2), 100);
+});
+
+console.log('Bách Quỷ batch');
+const spc = (w: World, id: string, side: 0 | 1, x: number, y: number) => { w.cardSpawn = true; const u = sp(w, id, side, x, y); w.cardSpawn = false; return u; }; // like a card play (not a sealed summon)
+test('Diêm Ma: mute blocks active skills, bun morph, seal stops summons and revives', () => {
+  const w = mk2('diemma');
+  const d = spc(w, 'diemma', 0, 9, 22);
+  d.skill('mute_hit')!.params.morphChance = 1;
+  const foe = spc(w, 'lyngu', 1, 9, 19);
+  const totem = spc(w, 'tycau', 1, 9, 12);
+  assert.ok(foe.active.some((s) => s.id === 'ally_shield'));
+  runFor(w, 3);
+  assert.ok(foe.muted && !foe.active.some((s) => s.id === 'ally_shield'), 'muted: active skill off');
+  assert.ok(foe.morphed && foe.morphBun, 'turned into a bun');
+  void totem;
+  // summons sealed
+  const k = spc(w, 'kimnguco', 1, 9, 21);
+  runFor(w, 9);
+  assert.ok(!w.units.some((u) => u.cardId === 'kimngu' && u.side === 1 && u.alive), 'goldfish sealed inside Diêm Ma range');
+  // revive sealed: Hỏa Phụng Hoàng would turn into an egg, here it dies
+  const p = spc(w, 'hoaphung', 1, 9, 20.5);
+  d.hp = d.maxHp; foe.hp = 1e9; k.hp = 1e9;
+  w.damage(null, p, 1e6, {});
+  assert.ok(!p.alive, 'no egg inside the seal');
+});
+test('true damage ignores shields; Vũ Nữ rain cleanses (not morph) and slows; taunt forces target', () => {
+  const w = mk2('vunu');
+  const a = spc(w, 'xich', 0, 9, 24); a.shield = 100; a.shieldTime = 5;
+  const hp0 = a.hp;
+  w.damage(null, a, 60, { trueDmg: true });
+  assert.equal(a.shield, 100); assert.ok(hp0 - a.hp >= 59);
+  const v = spc(w, 'vunu', 0, 9, 25);
+  addStatus(a, 'stun', 5, 1, 0, 'x'); addStatus(a, 'morph', 5, 1, 0, 'm');
+  const e = spc(w, 'binhdung', 1, 9, 22);
+  runFor(w, 2.6);
+  assert.ok(!a.statuses.some((s) => s.type === 'stun') && a.statuses.some((s) => s.type === 'morph'), 'cleansed but morph stays');
+  assert.ok(e.statuses.some((s) => s.type === 'atkSlow') && e.statuses.some((s) => s.type === 'slowMove'), 'enemy slowed');
+  void v;
+  const w2 = mk2('limieu');
+  const l = spc(w2, 'limieu', 0, 9, 22), foe = spc(w2, 'hadong', 1, 9, 21.4), other = spc(w2, 'xich', 0, 9, 24.5);
+  runFor(w2, 1.5);
+  if (foe.alive) assert.ok(foe.forcedTarget === l || foe.statuses.some((s) => s.type === 'taunt'), 'taunted');
+  void other;
+});
+test('Ngôn Linh: slower quỷ hỏa, every 3rd card the next costs +1; Cổ Lung Hỏa mark pays 1 quỷ hỏa; Cổ Độc Sư poison spreads', () => {
+  const w = mk2('xich', 'ngonlinh');
+  spc(w, 'ngonlinh', 1, 9, 6);
+  w.sides[0].elixir = 10;
+  const base = w.costOf(0, 'xich');
+  for (let i = 0; i < 3; i++) { w.sides[0].elixir = 10; assert.ok(w.playCard(0, 0, 3 + i, 28).ok); }
+  assert.equal(w.costOf(0, 'xich'), base + 1, 'next card taxed');
+  w.sides[0].elixir = 10; const pc = w.playCard(0, 0, 14, 30); assert.ok(pc.ok, JSON.stringify(pc));
+  assert.equal(w.costOf(0, 'xich'), base, 'tax is one-shot');
+  const w2 = mk2('colunghoa');
+  const c = spc(w2, 'colunghoa', 0, 9, 20), v = spc(w2, 'xich', 1, 9, 19);
+  w2.sides[0].elixir = 3;
+  runFor(w2, 1.2);
+  assert.ok(v.statuses.some((s) => s.key === 'soulfire'));
+  w2.damage(c, v, 1e6, {});
+  assert.equal(Math.round(w2.sides[0].elixir * 10) / 10 >= 4, true, 'got 1 quỷ hỏa');
+  const w3 = mk2('codocsu');
+  const g = spc(w3, 'codocsu', 0, 9, 24);
+  const a = spc(w3, 'binhdung', 1, 9, 21.5), b = spc(w3, 'binhdung', 1, 10, 21.5);
+  runFor(w3, 1.5);
+  assert.ok(a.statuses.some((s) => s.type === 'poison' && s.spread));
+  b.x = a.x + 1; b.y = a.y;
+  w3.damage(g, a, 1e6, {});
+  assert.ok(b.statuses.some((s) => s.type === 'poison'), 'poison jumped');
+});
+test('Quỷ Thiết true-damage sweep; Mạnh Bà charges; Bất Tri Hỏa revives once; Hoang rains meteors', () => {
+  const w = mk2('quythiet');
+  const q = spc(w, 'quythiet', 0, 9, 22), a = spc(w, 'binhdung', 1, 9, 21.3);
+  a.hp = a.maxHp * 0.3; a.shield = 500; a.shieldTime = 9;
+  const hp = a.hp;
+  runFor(w, 1.5);
+  assert.ok(!a.alive || a.hp < hp, 'hurt through shield'); void q;
+  const w2 = mk2('manhba');
+  const m = spc(w2, 'manhba', 0, 9, 28); spc(w2, 'binhdung', 1, 9, 6);
+  runFor(w2, 4);
+  assert.ok(m.charging, 'charging after 3s of walking');
+  const w3 = mk2('battrihoa');
+  const b = spc(w3, 'battrihoa', 0, 9, 24);
+  w3.damage(null, b, 1e6, {});
+  assert.ok(b.alive && b.dormant > 0, 'butterfly form');
+  runFor(w3, 3);
+  assert.ok(b.alive && b.dormant <= 0 && b.stats.attackShape === 'self' && Math.abs(b.hp / b.maxHp - 0.4) < 0.1, 'revived burning, melee');
+  w3.damage(null, b, 1e6, {});
+  assert.ok(!b.alive, 'only once');
+  const w4 = mk2('hoang');
+  const h = spc(w4, 'hoang', 0, 9, 24); const foe = spc(w4, 'binhdung', 1, 9, 21);
+  foe.hp = foe.maxHp = 1e6;
+  runFor(w4, 14);
+  assert.ok(foe.hp < foe.maxHp - 500, 'meteors landed'); void h;
 });
