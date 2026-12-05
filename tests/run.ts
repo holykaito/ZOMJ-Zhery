@@ -3,6 +3,8 @@ import { canDeploy } from '../src/cards/Deploy';
 import assert from 'node:assert/strict';
 import { World } from '../src/combat/World';
 import { AIController } from '../src/ai/AIController';
+import { PVP_BOT_STYLES, pvpBot } from '../src/ai/PvpBot';
+import { pvpSchedule } from '../src/core/pvpSchedule';
 import { CARDS, PRESET_DECKS, getCard } from '../src/data/cards';
 import { MATCH, ARENA } from '../src/data/config';
 import { DeckCycle } from '../src/cards/Deck';
@@ -57,6 +59,35 @@ test('preset decks have 10 unique valid cards', () => {
     assert.equal(new Set(d.cards).size, 10, d.name);
     d.cards.forEach(getCard);
   }
+});
+
+test('PvP bot decks are legal, varied, and repeatable from the server seed', () => {
+  const builds = Array.from({ length: 40 }, (_, seed) => {
+    const bot = pvpBot(seed);
+    assert.deepEqual(pvpBot(seed), bot);
+    assert.equal(new Set(bot.deck).size, 10);
+    bot.deck.forEach(getCard);
+    return bot;
+  });
+  assert.equal(new Set(builds.map((b) => b.style)).size, PVP_BOT_STYLES.length);
+});
+
+test('PvP golden hours and weekends follow Vietnam time across midnight', () => {
+  const schedule = (local: string) => pvpSchedule(Date.parse(`2026-12-${local}:00+07:00`));
+  const upcoming = schedule('05T11:59');
+  assert.equal(upcoming.active, undefined);
+  assert.equal(upcoming.until, Date.parse('2026-12-05T12:00:00+07:00'));
+  assert.equal(schedule('05T12:00').gold, 1.5);
+  assert.equal(schedule('05T13:00').gold, 1);
+  assert.equal(schedule('05T19:00').rewards, 2);
+  assert.equal(schedule('05T21:00').rewards, 1);
+  assert.equal(schedule('05T22:00').gold, 1.5);
+  const overnight = schedule('07T00:30');
+  assert.equal(overnight.gold, 1.5);
+  assert.equal(overnight.weekend, false);
+  assert.equal(overnight.until, Date.parse('2026-12-07T01:00:00+07:00'));
+  assert.equal(schedule('07T01:00').gold, 1);
+  assert.ok(schedule('05T00:00').weekend && schedule('06T23:59').weekend);
 });
 test('tier list places every card in S–E and shrinks estimates from small samples', () => {
   const stats: TierStats = {

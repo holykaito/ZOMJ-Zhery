@@ -39,16 +39,24 @@ export interface Reward {
   chest: ChestKind | null;
 }
 
+interface MatchRewardBonus { gold: number; rewards: number; weekend: boolean }
+
 /** Grant end-of-match rewards: gold plus copies of random cards from the player's deck. */
-export function grantRewards(outcome: 'win' | 'lose' | 'draw', deck: string[], rng: Rng, cardUses: Record<string, number> = {}, withChest = true, copiesOverride?: number): Reward {
+export function grantRewards(outcome: 'win' | 'lose' | 'draw', deck: string[], rng: Rng, cardUses: Record<string, number> = {}, withChest = true, copiesOverride?: number, bonus?: MatchRewardBonus): Reward {
   const d = load();
   const owned = CARDS.filter((c) => d.collection[c.id].owned);
-  const gold = outcome === 'win' ? REWARDS.winGold : outcome === 'draw' ? REWARDS.drawGold : REWARDS.loseGold;
-  const n = copiesOverride ?? (outcome === 'win' ? REWARDS.winCopies : outcome === 'draw' ? REWARDS.drawCopies : REWARDS.loseCopies);
+  const gold = Math.round((outcome === 'win' ? REWARDS.winGold : outcome === 'draw' ? REWARDS.drawGold : REWARDS.loseGold) * (bonus?.gold ?? 1));
+  const n = (copiesOverride ?? (outcome === 'win' ? REWARDS.winCopies : outcome === 'draw' ? REWARDS.drawCopies : REWARDS.loseCopies)) * (bonus?.rewards ?? 1);
   const cards: string[] = [];
   for (let i = 0; i < n; i++) {
     // 70% from the deck being played, 30% from the whole collection
     const id = rng.chance(0.7) || !owned.length ? rng.pick(deck) : rng.pick(owned).id;
+    cards.push(id);
+    d.collection[id].copies++;
+  }
+  const shikigami = bonus?.weekend ? owned.filter((c) => c.type === 'shikigami') : [];
+  if (shikigami.length) {
+    const { id } = rng.pick(shikigami);
     cards.push(id);
     d.collection[id].copies++;
   }

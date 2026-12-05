@@ -15,6 +15,7 @@ import { BattleHUD } from '../ui/BattleHUD';
 import { sx, sy, TILE, ARENA_X, ARENA_Y, SIDE_COLORS, GAME_W, GAME_H, FONT, HUD_Y, ARENA_PX_W, ARENA_BOTTOM, FRAME_X, FRAME_Y, wx, wy, FONT_TITLE, ME, rel, angRel, faceRel, vyRel } from './layout';
 import { PAL, rarityTag, infoBox, capsule } from '../ui/hudArt';
 import { onBridge } from '../movement/Pathing';
+import type { PvpBotStyle } from '../ai/PvpBot';
 
 export interface BattleConfig {
   playerDeck: string[];
@@ -23,6 +24,9 @@ export interface BattleConfig {
   aiLevels: Record<string, number>;
   /** player's shrine level (player level); omitted = average deck level */
   playerTowerLevel?: number;
+  aiTowerLevel?: number;
+  seed?: number;
+  aiStyle?: PvpBotStyle;
   difficulty: Difficulty;
   /** Thám hiểm region rules */
   rules?: MatchRules;
@@ -99,8 +103,8 @@ export class BattleScene extends Phaser.Scene {
       this.world = new World({ decks: pv.match.decks, levels: matchLevels(pv.match), seed: pv.match.seed, towerLevels: pv.match.plv });
       this.sync = new PvpSync(this.world, pv.match.side, pv.match.id);
     } else {
-      this.world = new World({ decks: [this.cfg.playerDeck, this.cfg.aiDeck], levels: [this.cfg.playerLevels, this.cfg.aiLevels], rules: this.cfg.rules, towerLevels: [this.cfg.playerTowerLevel, undefined] });
-      this.ai = new AIController(1, this.cfg.difficulty, () => this.world.rng.next());
+      this.world = new World({ decks: [this.cfg.playerDeck, this.cfg.aiDeck], levels: [this.cfg.playerLevels, this.cfg.aiLevels], seed: this.cfg.seed, rules: this.cfg.rules, towerLevels: [this.cfg.playerTowerLevel, this.cfg.aiTowerLevel] });
+      this.ai = new AIController(1, this.cfg.difficulty, () => this.world.rng.next(), this.cfg.aiStyle);
     }
 
     const th = this.cfg.mapTheme ?? 0;

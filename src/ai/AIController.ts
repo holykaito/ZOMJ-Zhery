@@ -5,6 +5,8 @@ import { getCard } from '../data/cards';
 import { ARENA, AI_DIFFICULTY, MATCH, type Difficulty } from '../data/config';
 import { canDeploy } from '../cards/Deploy';
 import { dist } from '../core/math';
+import { Rng } from '../core/rng';
+import type { PvpBotStyle } from './PvpBot';
 
 interface Plan {
   slot: number;
@@ -27,10 +29,13 @@ export class AIController {
   private followUp: { role: 'support'; lane: number; at: number } | null = null;
   private pushThreshold: number;
   private cfg: (typeof AI_DIFFICULTY)[Difficulty];
+  private seedRand: () => number;
   lastReason = '';
 
-  constructor(public side: 0 | 1, public difficulty: Difficulty = 'normal', private seedRand = Math.random) {
+  constructor(public side: 0 | 1, public difficulty: Difficulty = 'normal', seedRand?: () => number, private style?: PvpBotStyle) {
     this.cfg = AI_DIFFICULTY[difficulty];
+    const fallback = new Rng(1);
+    this.seedRand = seedRand ?? (() => fallback.next());
     this.pushThreshold = 7.5 + this.seedRand() * 2;
   }
 
@@ -68,7 +73,8 @@ export class AIController {
     if (this.thinkIn > 0 || this.plan) return;
     this.thinkIn = 0.35;
     const rush = !!w.rules.mods?.aiRush && w.timeLeft <= w.rules.mods.aiRush;
-    if (w.time - this.lastPlayAt < (rush ? 0.45 : this.cfg.minGap)) return;
+    const gap = this.style === 'rush' || this.style === 'swarm' ? this.cfg.minGap * 0.7 : this.cfg.minGap;
+    if (w.time - this.lastPlayAt < (rush ? 0.45 : gap)) return;
     const decision = this.decide(w);
     if (decision) {
       const react = (this.cfg.reactMin + this.seedRand() * (this.cfg.reactMax - this.cfg.reactMin)) * (rush ? 0.3 : 1);
@@ -119,7 +125,7 @@ export class AIController {
     // 4) Counter-attack: back up surviving defenders that are heading forward.
     const pushers = mine.filter((u) => this.ly(u.y) < 24 && u.state !== 'IDLE');
     const pushValue = pushers.reduce((s, u) => s + this.value(u), 0);
-    if (!threatValue && pushers.length && pushValue >= 2 && el >= 4 && this.seedRand() < this.cfg.smart) {
+    if (!threatValue && pushers.length && pushValue >= 2 && el >= 4 && (this.style === 'counter' || this.seedRand() < this.cfg.smart)) {
       const lane = this.laneOf(this.avg(pushers).x);
       const card = this.pickAttacker(w, ['dps', 'ranged', 'siege', 'aoe', 'air']);
       if (card) {
@@ -141,10 +147,27 @@ export class AIController {
     }
 
     // 6) Start a push when we have enough quỷ hỏa (or would waste it).
-    const threshold = w.doubleElixir ? this.pushThreshold - 1.5 : this.pushThreshold;
+    if (!threatValue && this.style && el >= 4 && mine.length < 7) {
+      const lane = this.weakerLane(w);
+      if (this.style === 'rush' || this.style === 'swarm') {
+        const card = this.affordable(w).filter(({ def }) => def.type === 'shikigami' && def.cost <= 4)
+          .sort((a, b) => this.style === 'swarm'
+            ? Number(b.def.role.includes('swarm') || !!b.def.spawn) - Number(a.def.role.includes('swarm') || !!a.def.spawn)
+            : b.def.cost - a.def.cost)[0];
+        if (card) return this.place(w, card, this.laneX(lane), 19.5, this.style);
+      }
+      if (this.style === 'control' && el >= 6 && !w.units.some((u) => u.side === me && u.kind === 'totem' && u.alive)) {
+        const card = this.affordable(w).find(({ def }) => def.type === 'totem');
+        if (card) return this.place(w, card, 6.5 + 5 * lane, 22.5, 'control lane');
+      }
+    }
+    const threshold = this.style === 'reserve' || this.style === 'counter' ? 9.4
+      : w.doubleElixir ? this.pushThreshold - 1.5 : this.pushThreshold;
     if (!threatValue && (el >= threshold || el >= MATCH.maxElixir - 0.2)) {
       const lane = this.weakerLane(w);
-      const tank = this.pickAttacker(w, ['tank', 'siege']);
+      const tank = this.style === 'reserve'
+        ? this.affordable(w).filter(({ def }) => def.type === 'shikigami').sort((a, b) => b.def.cost - a.def.cost)[0]
+        : this.pickAttacker(w, ['tank', 'siege']);
       if (tank && el >= tank.def.cost + (el >= 9.5 ? 0 : 2)) {
         this.followUp = { role: 'support', lane, at: w.time + 1.5 + this.seedRand() * 1.5 };
         this.pushThreshold = 7 + this.seedRand() * 2.5;
@@ -309,7 +332,9 @@ export class AIController {
   private pickAttacker(w: World, roles: CardDef['role']) {
     const cards = this.affordable(w).filter((c) => c.def.type === 'shikigami' && c.def.role.some((r) => roles.includes(r)));
     if (!cards.length) return null;
-    return cards.sort((a, b) => roles.findIndex((r) => a.def.role.includes(r)) - roles.findIndex((r) => b.def.role.includes(r)) || this.seedRand() - 0.5)[0];
+    const firstRole = roles.find((r) => cards.some(({ def }) => def.role.includes(r)))!;
+    const best = cards.filter(({ def }) => def.role.includes(firstRole));
+    return best[Math.floor(this.seedRand() * best.length)];
   }
 
   /** Lane whose enemy guard tower is weaker (attack where it hurts). */

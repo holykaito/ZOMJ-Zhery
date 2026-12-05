@@ -254,9 +254,12 @@ export class AdminPanel {
     const c = this.ucards;
     if (!c) return `<div class="panel"><b>Thẻ của người chơi</b><div class="muted small">Đang tải...</div></div>`;
     const own = CARDS.filter((x) => c[x.id]?.owned).sort((a, b) => (c[b.id].level - c[a.id].level) || a.name.localeCompare(b.name, 'vi'));
-    const RK: Record<string, string> = { N: '#7a7a82', R: '#4f6b9a', SR: '#7a4f9a', SSR: '#b8821d', SP: '#b8821d' };
     return `<div class="panel"><div class="row"><b class="grow">Thẻ của người chơi</b><span class="muted small">${own.length}/${CARDS.length} thẻ đã mở</span></div>
-      <div class="adm-cl">${own.length ? own.map((x) => `<div class="adm-cl-i">${av(x.id, 'av')}<span class="nmx">${esc(x.name)}<small style="color:${RK[x.rarity] ?? '#666'}"> ${x.rarity}</small></span><b class="num">Cấp ${c[x.id].level}</b><small class="muted">${c[x.id].copies} bản</small></div>`).join('') : '<div class="muted small">Chưa có thẻ nào (hoặc chưa đồng bộ lên mạng).</div>'}</div></div>`;
+      ${own.length ? `<div class="adm-cl">${own.map((x) => {
+        const level = Number(c[x.id].level) || 0, copies = Number(c[x.id].copies) || 0;
+        return `<div class="adm-cl-i">${av(x.id, 'av', x.name)}<b class="num" aria-label="Cấp ${level}">${level}</b><small>${copies} bản</small></div>`;
+      }).join('')}</div>`
+        : '<div class="muted small">Chưa có thẻ nào (hoặc chưa đồng bộ lên mạng).</div>'}</div>`;
   }
 
   /** Recent matches split into Thám hiểm / Phá kết giới / PvP; the detail rides in the `mode` text (kind|detail|...). */
@@ -270,7 +273,7 @@ export class AdminPanel {
         return `<div>${card ? av(id) : ''}<span>${esc(card?.name ?? id)}</span></div>`;
       }).join('')}</div>` : '<div class="muted small">Chưa có bộ bài được ghi lại.</div>'}</section>`;
     const row = (m: AdminMatch, label: string) => `<details class="adm-match r-${m.result}"><summary>
-      <b>${RES[m.result]} · ${esc(label)}${m.secs ? ` · ${Math.floor(m.secs / 60)}:${String(m.secs % 60).padStart(2, '0')}` : ''}</b>
+      <b><span class="adm-outcome">${RES[m.result]}</span> · ${esc(label)}${m.secs ? ` · ${Math.floor(m.secs / 60)}:${String(m.secs % 60).padStart(2, '0')}` : ''}</b>
       <small class="muted">${new Date(m.created_at).toLocaleString('vi-VN')}</small></summary>
       <div class="adm-match-teams">${team('Bộ bài người chơi', m.deck)}${team('Bộ bài đối thủ', m.opp_deck)}</div></details>`;
     const part = (k: string) => ms.filter((m) => m.mode.split('|')[0] === k);

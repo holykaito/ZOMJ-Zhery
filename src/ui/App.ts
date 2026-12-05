@@ -12,6 +12,7 @@ import * as cloud from '../core/cloud';
 import { OnlinePanel, avatarHtml } from './OnlinePanel';
 import * as online from '../core/online';
 import * as pvp from '../core/pvp';
+import { PVP_MISSIONS, pvpSchedule, type PvpMissionId, type PvpMissionStatus } from '../core/pvpSchedule';
 import { AdminPanel } from './AdminScreen';
 import { applyLive, liveStamp, storeBalance } from '../data/liveBalance';
 import { statIcon } from './statIcons';
@@ -79,7 +80,7 @@ export class App {
   private swapFx = new Set<string>();
   /** card filter shared by the deck builder pool and the collection */
   private filt: { q: string; type: string; rar: string; cost: string; sort: 'cost' | 'rarity' | 'name'; role: string } = { q: '', type: 'all', rar: 'all', cost: 'all', sort: 'cost', role: 'all' };
-  private lastResult: { result: MatchResult; reward: Reward; world: World; mode: Mode; stage?: StageResult; barrier?: BarrierOutcome | null; xp?: { gained: number; from: number; to: number } } | null = null;
+  private lastResult: { result: MatchResult; reward: Reward; world: World; mode: Mode; stage?: StageResult; barrier?: BarrierOutcome | null; pvpBonus?: string; xp?: { gained: number; from: number; to: number } } | null = null;
   private mode: Mode = { kind: 'test' };
 
   constructor(private game: Phaser.Game, private root: HTMLElement, private gameEl: HTMLElement) {
@@ -94,9 +95,14 @@ export class App {
       if (document.hidden) return;
       void cloud.refreshGameStatus();
       if (this.screen === 'admin') void this.admin.refreshPresence(this.root);
+      if (this.screen === 'pvp' && this.pv.phase === 'idle') void this.refreshPvpMissions();
     };
     refreshStatus();
     window.setInterval(refreshStatus, 10000);
+    window.setInterval(() => {
+      const clock = this.root.querySelector('[data-pvp-clock]');
+      if (clock && !document.hidden) clock.innerHTML = this.pvpClock();
+    }, 1000);
     document.addEventListener('visibilitychange', refreshStatus);
     void this.refreshBalance();
     root.addEventListener('input', (e) => {
@@ -439,6 +445,7 @@ export class App {
     return `<div class="screen menu">
       <div class="title"><div class="torii"></div><h1>ZOMJ <span>Combat</span></h1></div>
       <div class="panel menu-plv" data-action="go" data-to="profile" data-label="Cá nhân">${this.levelBar()}</div>
+      <div class="panel pvp-event-clock" data-pvp-clock>${this.pvpClock()}</div>
       ${this.annHtml()}
       ${cloud.cloudState().notices.length ? `<div class="panel notice"><b>Thông báo</b>${cloud.cloudState().notices.map((n) => `<div class="small">• ${esc(n)}</div>`).join('')}<button class="btn sm" data-action="notice-ok">OK</button></div>` : ''}
       <div class="sections">${(cloud.cloudState().isAdmin ? [...SECTIONS, { id: 'admin', label: 'Quản trị', to: 'admin' as Screen }] : SECTIONS).map((sec) => {
@@ -680,7 +687,7 @@ export class App {
       const st = stageById((r.mode as { stage: string }).stage)!;
       return `<div class="rpanel"><h3>${esc(st.name)}</h3>${this.stars(r.stage.stars)}<div class="muted small">${r.stage.time} giây${r.stage.newStars ? ` · +${r.stage.newStars} sao mới` : ''}</div></div>`;
     }
-    if (r.mode.kind === 'pvp') return `<div class="rpanel"><div class="rstats"><div><span>Điểm PvP</span><b class="num">${esc(this.pvpNote)}</b></div></div></div>`;
+    if (r.mode.kind === 'pvp') return `<div class="rpanel"><div class="rstats"><div><span>Điểm PvP</span><b class="num">${esc(this.pvpNote)}</b></div></div>${r.pvpBonus ? `<div class="muted small">${esc(r.pvpBonus)}</div>` : ''}</div>`;
     if (r.barrier) return `<div class="rpanel"><div class="rstats"><div><span>Điểm kết giới</span><b class="num">${r.barrier.delta >= 0 ? '+' : ''}${r.barrier.delta}</b></div></div></div>`;
     return '';
   }
@@ -1198,7 +1205,7 @@ export class App {
       overtime: 'Hiệp phụ: bên phá đền trước thắng.',
       hp: 'Hết hiệp phụ: so sánh máu các đền còn lại.',
       draw: 'Hai bên bất phân thắng bại.',
-      surrender: 'Bạn đã đầu hàng.',
+      surrender: win ? 'Đối thủ đã đầu hàng.' : 'Bạn đã đầu hàng.',
     };
     const crowns = (n: number, side: number) => [0, 1, 2].map((i) => `<i class="crown ${i < n ? `on s${side}` : ''}"></i>`).join('');
     // rewards: every kind is a same-size tile with its amount underneath
@@ -1225,8 +1232,62 @@ export class App {
 
   // ------------------------------------------------------------------ PvP
   private pvpNote = '';
+  private pvpMissions: PvpMissionStatus | null = null;
+  private pvpClaiming = false;
   private pv: { phase: 'idle' | 'search' | 'found'; since: number; msg: string; rating: { rating: number; games: number; wins: number } | null; opp?: string } = { phase: 'idle', since: 0, msg: '', rating: null };
   private pvTimer = 0;
+
+  private pvpClock() {
+    const now = Date.now(), event = pvpSchedule(now);
+    const seconds = Math.max(0, Math.ceil((event.until - now) / 1000));
+    const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
+      .map((n) => String(n).padStart(2, '0')).join(':');
+    const window = event.active ?? event.next;
+    return `<div class="row between"><b>Giờ vàng PvP</b><b class="num">${clock}</b></div>
+      <div class="muted small">${event.active ? 'Còn lại' : 'Bắt đầu sau'} · ${window.time} giờ Việt Nam · ${window.label}</div>
+      ${event.weekend ? '<div class="small">Cuối tuần · +1 mảnh Thức thần mỗi trận hoàn thành</div>' : ''}`;
+  }
+
+  private pvpMissionPanel() {
+    const progress = this.pvpMissions;
+    const rows = PVP_MISSIONS.map((mission) => {
+      const count = mission.id === 'week10' ? progress?.weekGames
+        : mission.id.startsWith('win') ? progress?.dayWins : progress?.dayGames;
+      const claimed = progress?.claimed.includes(mission.id);
+      return `<div class="pvp-mission"><span>${mission.label}<small>${mission.reward} · ${count === undefined ? '–' : Math.min(count, mission.target)}/${mission.target}</small></span>
+        <button class="btn sm" data-action="pvp-mission" data-id="${mission.id}" ${this.pvpClaiming || claimed || (count ?? 0) < mission.target ? 'disabled' : ''}>${claimed ? 'Đã nhận' : 'Nhận'}</button></div>`;
+    }).join('');
+    return `<div class="panel"><b>Nhiệm vụ PvP</b><div class="muted small">Trận người thật đã xác nhận và trận AI hoàn thành đều được tính.</div>${rows}</div>`;
+  }
+
+  private async refreshPvpMissions() {
+    const uid = cloud.myUid();
+    if (!uid) return;
+    try {
+      const status = await pvp.missions();
+      if (uid !== cloud.myUid()) return;
+      if (JSON.stringify(status) === JSON.stringify(this.pvpMissions)) return;
+      this.pvpMissions = status;
+      if (this.screen === 'pvp' || this.screen === 'result') this.rerender();
+    } catch { /* leave the existing view available */ }
+  }
+
+  private async receivePvpMission(id: PvpMissionId) {
+    if (this.pvpClaiming) return;
+    this.pvpClaiming = true;
+    this.rerender();
+    try {
+      const ok = await pvp.claimMission(id);
+      if (ok) await cloud.syncNow();
+      this.pv.msg = ok ? 'Đã gửi phần thưởng nhiệm vụ.' : 'Nhiệm vụ chưa đủ tiến độ hoặc đã nhận.';
+      await this.refreshPvpMissions();
+    } catch {
+      this.pv.msg = 'Chưa nhận được phần thưởng. Hãy thử lại.';
+    } finally {
+      this.pvpClaiming = false;
+      if (this.screen === 'pvp') this.rerender();
+    }
+  }
 
   private pvpScreen() {
     const d = load(), pv = this.pv;
@@ -1241,15 +1302,18 @@ export class App {
         <div class="deck-grid pvp-deck">${deck.cards.map((id) => `<div class="slotwrap">${this.cardTile(id, { action: 'detail', showName: true })}</div>`).join('')}</div>
       </div>
       ${pv.phase === 'idle' ? '<button class="btn primary" data-action="pvp-find"><span>Tìm đối thủ</span></button>'
-        : pv.phase === 'search' ? `<div class="panel center"><b>Đang tìm đối thủ… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
+        : pv.phase === 'search' ? `<div class="panel center"><b>${secs < 10 ? 'Tìm người chơi cùng trình độ' : secs < 20 ? 'Đang mở rộng ghép trận' : 'Tìm người chơi hoặc AI'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
         : `<div class="panel center"><b>Đã tìm thấy: ${esc(pv.opp ?? '')}</b></div>`}
-      ${pv.msg ? `<div class="panel accmsg">${esc(pv.msg)}</div>` : ''}`;
+      ${pv.msg ? `<div class="panel accmsg">${esc(pv.msg)}</div>` : ''}
+      <div class="panel pvp-event-clock" data-pvp-clock>${this.pvpClock()}</div>${this.pvpMissionPanel()}`;
     return `<div class="screen">${this.header('PvP')}<div class="scroll pad profile">${body}</div>${this.detailModal()}</div>`;
   }
 
   private openPvp() {
     this.pv = { phase: 'idle', since: 0, msg: '', rating: this.pv.rating };
     if (cloud.cloudState().username) void pvp.myRating().then((r) => { this.pv.rating = r; if (this.screen === 'pvp') this.rerender(); });
+    this.pvpMissions = null;
+    void this.refreshPvpMissions();
   }
 
   private pvpFind() {
@@ -1258,17 +1322,21 @@ export class App {
     const d = load(), deck = activeDeck().cards.slice();
     if (deck.length !== 10) { this.pv.msg = 'Bộ bài phải đủ 10 thẻ.'; this.rerender(); return; }
     const lv = deck.map((id) => d.collection[id].level);
+    const searchId = crypto.randomUUID();
+    const level = playerLevel();
     this.pv = { ...this.pv, phase: 'search', since: Date.now(), msg: '' };
     this.rerender();
     const search = this.pv;
     const searching = () => this.pv === search && search.phase === 'search' && this.screen === 'pvp';
+    let failures = 0;
     const tick = async () => {
       if (!searching()) return;
       try {
-        const m = await pvp.poll(deck, lv, playerLevel());
+        const m = await pvp.poll(deck, lv, level, searchId);
+        failures = 0;
         if (!searching()) return;
         if (m) {
-          const found = this.pv = { ...this.pv, phase: 'found', opp: `${m.oppName} (cấp ${m.oppLevel})` };
+          const found = this.pv = { ...this.pv, phase: 'found', opp: `${m.botStyle ? '' : 'Người chơi · '}${m.oppName} (cấp ${m.oppLevel})` };
           this.rerender();
           this.pvTimer = window.setTimeout(() => {
             if (this.screen === 'pvp' && this.pv === found) this.startPvp(m);
@@ -1276,12 +1344,13 @@ export class App {
           return;
         }
       } catch {
-        if (searching()) {
-          search.msg = 'Chưa kết nối được (đã chạy phase3-pvp.sql chưa?).';
+        if (!searching()) return;
+        if (++failures >= 3) {
+          search.msg = 'Chưa kết nối được với ghép trận PvP. Hãy thử lại.';
           search.phase = 'idle';
           this.rerender();
+          return;
         }
-        return;
       }
       this.rerender();
       this.pvTimer = window.setTimeout(tick, 2000);
@@ -1296,8 +1365,14 @@ export class App {
     const me = m.side, d = load();
     setPerspective(me, m.oppName);
     const deck = m.decks[me];
+    const isBot = !!m.botStyle;
+    const [playerLevels, aiLevels] = isBot ? pvp.matchLevels(m) : [{}, {}];
+    const event = pvpSchedule(Number.isFinite(m.startedAt) ? m.startedAt! : Date.now());
+    const rewardRng = new Rng(m.seed ^ (1234 + me));
     const cfg: BattleConfig = {
-      playerDeck: deck, aiDeck: m.decks[1 - me], playerLevels: {}, aiLevels: {}, difficulty: 'normal', pvp: { match: m },
+      playerDeck: deck, aiDeck: m.decks[1 - me], playerLevels, aiLevels,
+      difficulty: 'normal', pvp: isBot ? undefined : { match: m },
+      aiStyle: m.botStyle, seed: m.seed, playerTowerLevel: m.plv[me], aiTowerLevel: m.plv[1 - me],
       showDamageNumbers: d.settings.showDamageNumbers, reducedEffects: d.settings.reducedEffects,
       onAbort: () => { this.stopBattle(); setPerspective(0); this.pv = { ...this.pv, phase: 'idle', msg: 'Hai máy bị lệch trận, trận đấu bị hủy (không tính điểm).' }; this.show('pvp'); },
       onEnd: (r0, world0) => {
@@ -1305,18 +1380,31 @@ export class App {
         const result = { ...r0, winner: (r0.winner === -1 ? -1 : r0.winner === me ? 0 : 1) as 0 | 1 | -1, crowns: [r0.crowns[me], r0.crowns[1 - me]] as [number, number] };
         const world = Object.create(world0, { sides: { value: [world0.sides[me], world0.sides[1 - me]] } });
         const outcome = result.winner === 0 ? 'win' : result.winner === 1 ? 'lose' : 'draw';
-        const reward = grantRewards(outcome, deck, new Rng(), world.sides[0].cardUses, false);
-        recordMatchQuests(result, world);
+        const completed = !isBot || (result.reason !== 'surrender' && world0.time >= 20);
+        const reward = completed ? grantRewards(outcome, deck, rewardRng, world.sides[0].cardUses, false, undefined, event)
+          : { gold: 0, cards: [], chest: null };
+        if (completed) recordMatchQuests(result, world);
         void cloud.logMatch({ mode: `pvp|${m.oppName}|Lv${m.oppLevel}`, deck, opp: m.decks[1 - me], result: outcome, secs: world0.time });
-        const xp = addXp(matchXp(outcome));
-        this.pvpNote = '…';
-        void pvp.report(m.id, r0.winner, r0.reason === 'surrender' && r0.winner === me ? 'timeout' : '').then((r) => {
-          this.pvpNote = r.void ? 'Không tính (hai máy báo khác nhau)' : r.delta !== undefined ? `${r.delta >= 0 ? '+' : ''}${r.delta}` : 'Chờ đối thủ xác nhận';
+        const xp = completed ? addXp(matchXp(outcome) * event.rewards) : undefined;
+        const pvpBonus = completed ? [event.active?.label, event.weekend ? 'Thêm mảnh Thức thần cuối tuần' : ''].filter(Boolean).join(' · ') : '';
+        this.pvpNote = isBot ? (completed ? 'AI · 0 điểm xếp hạng' : 'AI · Trận chưa hoàn thành') : '…';
+        const update = (note: string) => {
+          if (this.lastResult?.result !== result) return;
+          this.pvpNote = note;
           if (this.screen === 'result') this.rerender();
-        }).catch(() => { this.pvpNote = 'Không gửi được kết quả'; if (this.screen === 'result') this.rerender(); });
-        void online.pushRank();
-        this.lastResult = { result, reward, world, mode, xp };
+        };
+        this.lastResult = { result, reward, world, mode, xp, pvpBonus };
         this.show('result');
+        if (isBot) {
+          if (completed) void pvp.finishAi(m.id, result.winner)
+            .then((ok) => { if (!ok) update('AI · Chưa ghi nhận nhiệm vụ'); })
+            .catch(() => update('AI · Chưa đồng bộ nhiệm vụ'));
+        } else {
+          void pvp.report(m.id, r0.winner, r0.reason === 'surrender' && r0.winner === me ? 'timeout' : '').then((r) => {
+            update(r.void ? 'Không tính (hai máy báo khác nhau)' : r.delta !== undefined ? `${r.delta >= 0 ? '+' : ''}${r.delta}` : 'Chờ đối thủ xác nhận');
+          }).catch(() => update('Không gửi được kết quả'));
+        }
+        if (completed) void online.pushRank();
       },
     };
     this.show('battle');
@@ -1585,6 +1673,7 @@ export class App {
       }
       case 'notice-ok': cloud.clearNotices(); return;
       case 'pvp-find': this.pvpFind(); return;
+      case 'pvp-mission': if (this.screen === 'pvp') void this.receivePvpMission(el.dataset.id as PvpMissionId); return;
       case 'pvp-cancel': this.pv.phase = 'idle'; clearTimeout(this.pvTimer); void pvp.leave(); this.rerender(); return;
       case 'rk-tab': case 'rk-who': case 'rk-close': case 'mk-tab': case 'mk-reload': case 'mk-pick': case 'mk-give': case 'mk-ask': void this.online.handle(a, el); return;
       case 'pf-fav-open': this.favOpen = !this.favOpen; this.rerender(); return;

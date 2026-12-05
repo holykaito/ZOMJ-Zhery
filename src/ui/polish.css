@@ -252,6 +252,9 @@ body.dragging-card * { touch-action: none; }
 .pvp-deck { padding: 6px 0 0 !important; margin: 0 !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 5px !important; width: 100%; box-sizing: border-box; }
 .pvp-deck .slotwrap { min-width: 0; }
 .pvp-deck-picker button:disabled { opacity: .65; cursor: default; }
+.pvp-event-clock .num { font-variant-numeric: tabular-nums; }
+.pvp-mission { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; }
+.pvp-mission small { display: block; color: var(--muted); }
 .pf-hero { flex-direction: column !important; }
 .pf-favs { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid rgba(90,58,48,.25); padding-top: 8px; width: 100%; flex-direction: row !important; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .pf-favs .pf-fav { flex-direction: row !important; flex: 1; justify-content: center; }
@@ -396,18 +399,18 @@ body.dragging-card * { touch-action: none; }
 .adm-user span, .adm-user b { color: #3a1d14 !important; text-shadow: none !important; }
 .adm-rowact { background: rgba(159,52,52,.1); }
 .adm-match { border-top-color: #e3cdb0; }
-.adm-match.r-win > span:first-child { color: #2f7d2a !important; font-weight: 700; } .adm-match.r-lose > span:first-child { color: #b0332a !important; font-weight: 700; }
+.adm-match.r-win .adm-outcome { color: #2f7d2a; } .adm-match.r-lose .adm-outcome { color: #b0332a; }
 .adm .accmsg, .accmsg.panel { color: #7a2a1a; }
 .adm-userrow, .adm-table td { border-top-color: #e3cdb0; }
 .adm-bar { background: #e9d5ba; } .adm-bar i { background: linear-gradient(#c9615a, #9f3434); }
 .adm-card { grid-template-columns: minmax(0, 1fr) auto 80px 42px; }
 .adm-ta { width: 100%; min-height: 120px; padding: 10px 12px; border-radius: 10px; font: inherit; font-size: 15px; resize: vertical; }
 .adm-fmt { gap: 6px; }
-.adm-cl { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
-.adm-cl-i { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; padding: 4px 6px; border-radius: 8px; background: #f4e2c8; }
-.adm-cl-i .av { grid-row: span 2; width: 34px; height: 34px; margin: 0; }
-.adm-cl-i .nmx { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.adm-cl-i small.muted { grid-column: 2 / 4; }
+.adm-cl { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; margin-top: 8px; }
+.adm-cl-i { position: relative; width: 52px; justify-self: center; text-align: center; }
+.adm .adm-cl-i .av { display: block; width: 52px; height: 52px; margin: 0 0 4px; }
+.adm-cl-i .num { position: absolute; top: 2px; left: 2px; padding: 1px 4px; border-radius: 4px; background: #432822; color: #fff1dc; font-size: 12px; }
+.adm-cl-i small { font-size: 11px; }
 .ce-row select { width: 100%; padding: 4px 6px; border-radius: 6px; }
 .ce-chks { display: flex; gap: 10px; flex-wrap: wrap; } .ce-chks label { display: flex; align-items: center; gap: 4px; }
 .ce-row { grid-template-columns: minmax(0, 1fr) minmax(96px, 180px) auto; }

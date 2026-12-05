@@ -3,10 +3,14 @@
 import * as cloud from './cloud';
 import { CARDS } from '../data/cards';
 import type { World } from '../combat/World';
+import { pvpBot, type PvpBotStyle } from '../ai/PvpBot';
+import type { PvpMissionId, PvpMissionStatus } from './pvpSchedule';
 
 export interface PvpMatch {
   id: string; side: 0 | 1; seed: number; oppName: string; oppLevel: number; myLevel: number;
   decks: [string[], string[]]; lv: [number[], number[]]; plv: [number, number];
+  botStyle?: PvpBotStyle;
+  startedAt?: number;
 }
 
 const levelsOf = (deck: string[], lv: number[]) => {
@@ -18,14 +22,26 @@ const levelsOf = (deck: string[], lv: number[]) => {
 export const matchLevels = (m: PvpMatch): [Record<string, number>, Record<string, number>] => [levelsOf(m.decks[0], m.lv[0]), levelsOf(m.decks[1], m.lv[1])];
 
 // ------------------------------------------------------------------ matchmaking
-export async function poll(deck: string[], lv: number[], level: number): Promise<PvpMatch | null> {
-  const r = await cloud.api('/rest/v1/rpc/pvp_poll', { method: 'POST', body: JSON.stringify({ p_deck: deck, p_lv: lv, p_level: level }) });
+export async function poll(deck: string[], lv: number[], level: number, search: string): Promise<PvpMatch | null> {
+  const r = await cloud.api('/rest/v1/rpc/pvp_find', { method: 'POST', body: JSON.stringify({ p_deck: deck, p_lv: lv, p_level: level, p_search: search }) });
   if (!r) return null;
-  return { id: r.id, side: r.side, seed: r.seed, oppName: r.opp_name, oppLevel: r.opp_level, myLevel: r.my_level, decks: [r.deck0, r.deck1], lv: [r.lv0, r.lv1], plv: [r.plv0, r.plv1] };
+  const startedAt = Date.parse(r.started_at);
+  if (r.kind === 'ai') {
+    const bot = pvpBot(r.seed);
+    const avg = Math.max(1, Math.round(lv.reduce((sum, n) => sum + n, 0) / lv.length));
+    return { id: r.id, side: 0, seed: r.seed, startedAt, oppName: `AI · ${bot.name}`, botStyle: bot.style, oppLevel: level, myLevel: level,
+      decks: [deck, bot.deck], lv: [lv, bot.deck.map(() => avg)], plv: [level, level] };
+  }
+  return { id: r.id, side: r.side, seed: r.seed, startedAt, oppName: r.opp_name, oppLevel: r.opp_level, myLevel: r.my_level, decks: [r.deck0, r.deck1], lv: [r.lv0, r.lv1], plv: [r.plv0, r.plv1] };
 }
 export const leave = () => cloud.api('/rest/v1/rpc/pvp_leave', { method: 'POST', body: '{}' }).catch(() => {});
 export const report = (id: string, winner: number, reason = ''): Promise<{ settled: boolean; delta?: number; void?: boolean }> =>
   cloud.api('/rest/v1/rpc/pvp_report', { method: 'POST', body: JSON.stringify({ p_match: id, p_winner: winner, p_reason: reason }) });
+export const finishAi = (id: string, result: number): Promise<boolean> =>
+  cloud.api('/rest/v1/rpc/pvp_finish_ai', { method: 'POST', body: JSON.stringify({ p_match: id, p_result: result }) });
+export const missions = (): Promise<PvpMissionStatus> => cloud.api('/rest/v1/rpc/pvp_mission_status', { method: 'POST', body: '{}' });
+export const claimMission = (id: PvpMissionId): Promise<boolean> =>
+  cloud.api('/rest/v1/rpc/pvp_claim_mission', { method: 'POST', body: JSON.stringify({ p_mission: id }) });
 export const myRating = async (): Promise<{ rating: number; games: number; wins: number }> => {
   const r = await cloud.api('/rest/v1/rpc/pvp_me', { method: 'POST', body: '{}' }).catch(() => []);
   return r?.[0] ?? { rating: 1000, games: 0, wins: 0 };
