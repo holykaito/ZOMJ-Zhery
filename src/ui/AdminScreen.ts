@@ -12,7 +12,7 @@ import type { CardOverride } from '../data/balance';
 import { CARD_TIERS, MIN_TIER_GAMES, MIN_TIER_PLAYERS, UNRANKED, rankCards, type TierCardFilter, type TierModeFilter, type TierStats } from './cardTiers';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-const av = (id: string, cls = 'av') => `<img class="${cls}" src="${cardArtUrl(id)}" alt="" title="${esc(nm(id))}" draggable="false"/>`;
+const av = (id: string, cls = 'av', alt = '') => `<img class="${cls}" src="${cardArtUrl(id)}" alt="${esc(alt)}" title="${esc(nm(id))}" draggable="false"/>`;
 const nm = (id: string) => { try { return getCard(id).name; } catch { return id; } };
 const pct = (w: number, g: number) => (g ? Math.round((w / g) * 100) : 0);
 const RES: Record<string, string> = { win: 'Thắng', lose: 'Thua', draw: 'Hòa' };
@@ -23,7 +23,6 @@ const MOVE: Record<string, string> = { ground: 'Đất', air: 'Bay', water: 'Nư
 const MODE: Record<string, string> = { explore: 'Thám hiểm', barrier: 'Phá kết giới', test: 'Thử nghiệm' };
 const TIER_MODES = { all: 'Tổng hợp', explore: 'Thám hiểm', barrier: 'Phá kết giới', pvp: 'PvP' };
 const TIER_TYPES = { all: 'Tất cả thẻ', shikigami: 'Thức thần', totem: 'Đại linh', spell: 'Phép thuật' };
-const tierPercent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 2 });
 
 type U = { user_id: string; username: string | null; is_admin?: boolean; gold: number; saved_at: string | null; created_at?: string | null };
 
@@ -295,7 +294,7 @@ export class AdminPanel {
     const total = Number(ov.matches_total) || 0;
     const cell = (k: string, v: unknown) => `<div class="pf"><span class="muted small">${k}</span><b class="num">${v ?? 0}</b></div>`;
     const bar = (w: number, g: number) => `<span class="adm-bar"><i style="width:${Math.min(100, pct(w, g))}%"></i></span><b class="num">${pct(w, g)}%</b>`;
-    const tabs = `<div class="seg adm-tabs adm-tier-filters">${([['win', 'Tỉ lệ thắng'], ['use', 'Tỉ lệ dùng'], ['combo', 'Dùng cùng'], ['tier', 'Tier list']] as const).map(([k, l]) => `<button class="${this.sTab === k ? 'on' : ''}" data-action="adm-stab" data-v="${k}">${l}</button>`).join('')}</div>`;
+    const tabs = `<div class="seg adm-tabs adm-stat-tabs">${([['win', 'Tỉ lệ thắng'], ['use', 'Tỉ lệ dùng'], ['combo', 'Dùng cùng'], ['tier', 'Tier list']] as const).map(([k, l]) => `<button class="${this.sTab === k ? 'on' : ''}" data-action="adm-stab" data-v="${k}">${l}</button>`).join('')}</div>`;
     let body = '';
     if (this.sTab === 'win') {
       const list = [...s.cards].sort((a, b) => pct(b.wins, b.games) - pct(a.wins, a.games) || b.games - a.games);
@@ -317,8 +316,8 @@ export class AdminPanel {
 
   private tierView() {
     const buttons = (labels: Record<string, string>, selected: string, action: string, group: string) =>
-      `<div class="seg adm-tier-filters" role="group" aria-label="${group}">${Object.entries(labels).map(([id, label]) =>
-        `<button class="${id === selected ? 'on' : ''}" data-action="${action}" data-v="${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}</div>`;
+      `<div class="adm-tier-filters" role="group" aria-label="${group}">${Object.entries(labels).map(([id, label]) =>
+        `<button type="button" data-action="${action}" data-v="${id}" aria-pressed="${id === selected}">${label}</button>`).join('')}</div>`;
     const filters = buttons(TIER_TYPES, this.tierType, 'adm-tier-type', 'Loại thẻ') +
       buttons(TIER_MODES, this.tierMode, 'adm-tier-mode', 'Chế độ đấu');
     const stats = this.tierStats;
@@ -326,21 +325,14 @@ export class AdminPanel {
     if (stats === 'error') return filters + '<div class="muted small" role="status">Không tải được tier list. Kiểm tra phase10-admin-card-tiers.sql trên Supabase rồi bấm Làm mới.</div>';
 
     const cards = rankCards(stats, this.tierType, this.tierMode);
-    const groups = CARD_TIERS.map((tier) => {
-      const group = cards.filter((row) => row.tier === tier);
-      if (!group.length) return '';
-      const items = group.map(({ card, rows, score, decks, qualified }) => {
-        const appearances = rows.reduce((sum, row) => sum + row.appearances, 0);
-        return `<div class="adm-tier-card"><span>${av(card.id)} <b>${esc(card.name)}</b></span>
-          <span class="num">${score === null ? '' : tierPercent.format(score / 100)}</span>
-          <span class="muted small adm-tier-summary">${decks ? `${tierPercent.format(appearances / decks)} xuất hiện · ` : ''}${appearances} lượt trong bộ bài</span>
-          ${rows.map((r) => `<span class="muted small adm-tier-summary">${TIER_MODES[r.mode]} · ${r.wins} thắng, ${r.draws} hòa, ${r.losses} thua · ${r.players} người${qualified.includes(r) ? '' : ' · chưa đủ mẫu'}</span>`).join('')}
-        </div>`;
-      }).join('');
-      return `<section class="adm-tier-group"><h3>${tier === UNRANKED ? tier : `Tier ${tier}`} <small class="muted">(${group.length})</small></h3><div class="adm-tier-grid">${items}</div></section>`;
+    const rows = CARD_TIERS.map((tier) => {
+      const avatars = cards.filter((row) => row.tier === tier)
+        .map(({ card }) => av(card.id, 'av', card.name)).join('');
+      return `<tr><th scope="row" data-tier="${tier === UNRANKED ? 'unranked' : tier}">${tier}</th><td><div class="adm-tier-avatars">${avatars}</div></td></tr>`;
     }).join('');
     const since = new Date(stats.since).toLocaleDateString('vi-VN');
-    return `${filters}<div class="muted small">Dữ liệu từ ${since} · ${cards.length} thẻ. Mỗi chế độ cần ít nhất ${MIN_TIER_GAMES} trận tính điểm từ ${MIN_TIER_PLAYERS} người chơi. Điểm tổng hợp lấy trung bình các chế độ đủ mẫu.</div>${groups}`;
+    return `${filters}<table class="adm-tier-table" aria-label="Tier list"><tbody>${rows}</tbody></table>
+      <div class="muted small">Dữ liệu từ ${since} · Mỗi chế độ cần ${MIN_TIER_GAMES} trận tính điểm và ${MIN_TIER_PLAYERS} người chơi để xếp hạng.</div>`;
   }
 
   // ---- actions

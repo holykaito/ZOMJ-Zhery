@@ -52,7 +52,7 @@ const LAYER_LABEL: Record<string, string> = { ground: 'Mặt đất', air: 'Trê
 const MOVE_LABEL: Record<string, string> = { ground: 'Mặt đất', air: 'Bay', water: 'Dưới nước (qua sông)', burrow: 'Đào đất', none: 'Cố định' };
 
 type Screen = 'menu' | 'deck' | 'settings' | 'result' | 'battle' | 'bag' | 'test' | 'profile' | 'wip' | 'explore' | 'quest' | 'barrier' | 'account' | 'admin' | 'rank' | 'market' | 'pvp' | 'guide';
-type Mode = { kind: 'test' } | { kind: 'explore'; stage: string } | { kind: 'barrier'; entry: string } | { kind: 'pvp' } | { kind: 'tutorial' };
+type Mode = { kind: 'test' } | { kind: 'explore'; stage: string } | { kind: 'barrier'; entry: string } | { kind: 'pvp'; oppName: string } | { kind: 'tutorial' };
 
 /** Main-menu sections (Toàn's spec, 2026-11-29). `ready` ones open a screen, the rest say "coming soon". */
 const SECTIONS: { id: string; label: string; to: Screen }[] = [
@@ -1141,6 +1141,7 @@ export class App {
     if (!r) return '';
     const { result, reward, world } = r;
     const win = result.winner === 0, draw = result.winner === -1;
+    const opponent = r.mode.kind === 'pvp' ? r.mode.oppName || 'Đối thủ' : 'AI';
     const reason: Record<string, string> = {
       king: win ? 'Đã phá hủy đền chính của đối thủ!' : 'Đền chính của bạn đã bị phá hủy.',
       defend: 'Bạn đã giữ vững đền chính đến hết giờ!',
@@ -1164,7 +1165,7 @@ export class App {
     return `<div class="result ${win ? 'win' : draw ? 'draw' : 'lose'}"><div class="rcard">
       <div class="rtitle"><h1>${win ? 'CHIẾN THẮNG' : draw ? 'HÒA' : 'THẤT BẠI'}</h1></div>
       <p class="rreason">${reason[result.reason]}</p>
-      <div class="score"><div><span class="muted">Bạn</span><div>${crowns(result.crowns[0], 0)}</div></div><div class="vs">${result.crowns[0]} - ${result.crowns[1]}</div><div><span class="muted">AI</span><div>${crowns(result.crowns[1], 1)}</div></div></div>
+      <div class="score"><div><span class="muted">Bạn</span><div>${crowns(result.crowns[0], 0)}</div></div><div class="vs">${result.crowns[0]} - ${result.crowns[1]}</div><div><span class="muted">${esc(opponent)}</span><div>${crowns(result.crowns[1], 1)}</div></div></div>
       ${this.resultExtra()}
       ${r.xp ? `<div class="rpanel"><h3>EXP</h3>${this.levelBar(playerInfo(), `<div class="small">+${r.xp.gained} EXP${r.xp.to > r.xp.from ? ` · <b>Lên cấp ${r.xp.to}!</b>` : ''}</div>`)}${r.xp.to > r.xp.from ? `<div class="small">Đền của bạn mạnh hơn.</div>` : ''}</div>` : ''}
       <div class="rpanel"><h3>Phần thưởng</h3>${tiles.length ? rewardGrid(tiles) : `<div class="muted">${r.mode.kind === 'tutorial' ? 'Trận tập không có phần thưởng. Giờ hãy vào Thám hiểm để chơi thật!' : r.mode.kind === 'test' ? 'Trận thử nghiệm không có phần thưởng.' : 'Không có phần thưởng.'}</div>`}</div>
@@ -1220,7 +1221,8 @@ export class App {
   }
 
   private startPvp(m: pvp.PvpMatch) {
-    this.mode = { kind: 'pvp' };
+    const mode: Mode = { kind: 'pvp', oppName: m.oppName };
+    this.mode = mode;
     const me = m.side, d = load();
     setPerspective(me, m.oppName);
     const deck = m.decks[me];
@@ -1243,7 +1245,7 @@ export class App {
           if (this.screen === 'result') this.rerender();
         }).catch(() => { this.pvpNote = 'Không gửi được kết quả'; if (this.screen === 'result') this.rerender(); });
         void online.pushRank();
-        this.lastResult = { result, reward, world, mode: this.mode, xp };
+        this.lastResult = { result, reward, world, mode, xp };
         this.show('result');
       },
     };
@@ -1518,6 +1520,7 @@ export class App {
       case 'pf-fav': { const pr = (d.profile ??= {}); const f = (pr.favs ??= []); const i = f.indexOf(el.dataset.id!); if (i >= 0) f.splice(i, 1); else if (f.length < 3) f.push(el.dataset.id!); save(); void online.pushRank(true); this.rerender(); return; }
       case 'pf-avatar-clear': if (d.profile) { delete d.profile.avatar; save(); void online.pushRank(true); } this.rerender(); return;
       case 'ann-toggle': if (this.ann) { if (this.annMin()) localStorage.removeItem('zomj-ann-min'); else localStorage.setItem('zomj-ann-min', String(this.ann.id)); this.rerender(); } return;
+      case 'adm-tier-type': case 'adm-tier-mode':
       case 'adm-stab': case 'adm-combo': case 'adm-mtab': case 'adm-mhrs': case 'adm-fmt': case 'adm-ann-post': case 'adm-ann-clear': case 'adm-tab': case 'adm-find': case 'adm-more': case 'adm-row': case 'adm-row-do': case 'adm-row-cancel': case 'adm-warn': case 'adm-wipe': case 'adm-delete': case 'adm-pick': case 'adm-back': case 'adm-stats': case 'adm-matches': case 'adm-op': case 'adm-bulk': case 'adm-ce-row': case 'adm-bless-load': case 'adm-bless-ok': case 'adm-bless-no': case 'adm-bless-all': case 'adm-ce-save': case 'adm-ce-reset': void this.admin.handle(a, el); return;
       case 'acc-tab': this.acc.tab = el.dataset.v as 'login' | 'reg'; cloud.cloudState().msg = ''; this.rerender(); return;
       case 'acc-out-ask': this.acc.confirmOut = true; this.rerender(); return;

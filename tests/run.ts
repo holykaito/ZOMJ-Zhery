@@ -76,7 +76,6 @@ test('tier list includes unused cards in each type and weights only qualified mo
   }
   assert.equal(all[0].card.id, 'xich');
   assert.equal(all[0].tier, 'B');
-  assert.equal(all[0].decks, 330);
   assert.equal(rankCards(stats, 'all', 'explore')[0].tier, 'S');
   assert.equal(rankCards(stats, 'all', 'pvp')[0].tier, 'D');
   assert.ok(rankCards(stats, 'all', 'barrier').every(({ score }) => score === null));

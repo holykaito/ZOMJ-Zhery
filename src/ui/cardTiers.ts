@@ -36,7 +36,6 @@ export function rankCards(stats: TierStats, type: TierCardFilter, mode: TierMode
     rows.push(row);
     statsByCard.set(row.card_id, rows);
   }
-  const decks = mode === 'all' ? Object.values(stats.decks).reduce((a, b) => a + b, 0) : stats.decks[mode] ?? 0;
   return CARDS.filter((card) => type === 'all' || card.type === type).map((card) => {
     const rows = statsByCard.get(card.id) ?? [];
     const qualified = rows.filter((r) => r.wins + r.draws + r.losses >= MIN_TIER_GAMES && r.players >= MIN_TIER_PLAYERS);
@@ -45,6 +44,6 @@ export function rankCards(stats: TierStats, type: TierCardFilter, mode: TierMode
       ? 50 + 100 * qualified.reduce((sum, r) => sum + r.delta / (r.wins + r.draws + r.losses + 20), 0) / qualified.length
       : null;
     const tier = score === null ? UNRANKED : cutoffs.find(([, min]) => score >= min)![0];
-    return { card, tier, score, decks, rows, qualified };
+    return { card, tier, score };
   }).sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.card.name.localeCompare(b.card.name, 'vi'));
 }
