@@ -427,3 +427,23 @@ body.dragging-card * { touch-action: none; }
 .ann-dots { display: flex; gap: 6px; justify-content: center; }
 .ann-dots i { width: 8px; height: 8px; border-radius: 50%; background: #c9b79a; cursor: pointer; }
 .ann-dots i.on { background: #9f3434; }
+/* admin player card list: level badge + copies readable on the ivory panel */
+.adm .adm-cl-i b.num { background: #2a140f !important; color: #ffe9a8 !important; text-shadow: none !important; font-weight: 800; font-size: 13px; padding: 1px 5px; box-shadow: 0 0 0 1px #ffe9a8 inset; }
+.adm .adm-cl-i small { color: #3a1d14 !important; text-shadow: none !important; font-weight: 700; }
+/* guide: battlefield diagram + type icons */
+.gd-ti { width: 22px; height: 22px; vertical-align: -6px; object-fit: contain; }
+.gd-field { display: grid; gap: 4px; font-size: 12px; text-align: center; }
+.gd-half { display: flex; gap: 6px; justify-content: center; align-items: center; flex-wrap: wrap; padding: 8px 4px; border-radius: 8px; position: relative; }
+.gd-half.foe { background: #e7b8a8; } .gd-half.me { background: #b9d3e8; }
+.gd-half em { flex-basis: 100%; font-style: normal; font-weight: 800; }
+.gd-half.foe em { order: -1; } 
+.gd-tw { padding: 4px 6px; border-radius: 6px; background: #432822; color: #fff1dc; font-weight: 700; }
+.gd-tw.k { background: #9f3434; }
+.gd-forest { background: #bcd6a0; border-radius: 6px; padding: 4px; }
+.gd-river { display: flex; align-items: center; gap: 4px; background: #8cc4ee; border-radius: 6px; padding: 6px 4px; }
+.gd-water { flex: 1; font-weight: 700; color: #174a73; }
+.gd-br { background: #a47a4c; color: #fff1dc; padding: 6px 10px; border-radius: 4px; font-weight: 800; }
+.gd-legend { display: grid; gap: 2px; text-align: left; margin-top: 4px; }
+.gd-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.lg-b { background: #a47a4c; } .lg-w { background: #8cc4ee; } .lg-k { background: #9f3434; }
+.guide dt .gd-ti { margin-right: 2px; }
