@@ -212,6 +212,10 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
   elixir_tax: {},
   // Ngôn Linh: attackers may be muted when they hit it (3 s cooldown per attacker).
   word_curse: {
+    customFx: true,
+    onBeforeAttack(w, u) {
+      w.emit({ type: 'fx', fx: 'talismanburst', x: u.x, y: u.y, r: u.stats.aoeRadius, side: u.side, color: 0xff3a3a });
+    },
     onDamaged(w, u, s, _amt, source) {
       if (source.kind === 'tower' || !source.alive) return;
       const cd: Record<number, number> = (s.mem.cd ??= {});
@@ -254,6 +258,7 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       s.mem.stk = Math.min(s.params.max, (s.mem.stk ?? 0) + 1);
       if (s.mem.stk >= s.params.max) {
         s.mem.on = true; s.mem.until = w.time + s.params.duration; s.mem.k = 0; s.mem.nextAt = w.time;
+        u.shield = Math.max(u.shield, u.maxHp * s.params.shield); u.shieldTime = Math.max(u.shieldTime, s.params.duration + 1);
         w.emit({ type: 'fx', fx: 'reveal', x: u.x, y: u.y, side: u.side, color: 0xb070ff });
       }
     },
@@ -262,8 +267,10 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       if (s.mem.on) {
         if (w.time >= s.mem.until) { s.mem.on = false; s.mem.stk = 0; }
         else if (s.mem.k < s.params.count && w.time >= s.mem.nextAt) {
-          const a = (s.mem.k / s.params.count) * Math.PI * 2;
-          const x = Math.max(0.5, Math.min(ARENA.width - 0.5, u.x + dcos(a) * s.params.radius)), y = Math.max(0.5, Math.min(ARENA.height - 0.5, u.y + dsin(a) * s.params.radius));
+          // meteors alternate between the outer ring (radius = attack range) and the inner ring, six each
+          const ring = s.mem.k % 2, idx = Math.floor(s.mem.k / 2), per = Math.max(1, Math.floor(s.params.count / 2));
+          const a = (idx / per) * Math.PI * 2 + (ring ? Math.PI / per : 0), rad = ring ? s.params.inner : s.params.radius;
+          const x = Math.max(0.5, Math.min(ARENA.width - 0.5, u.x + dcos(a) * rad)), y = Math.max(0.5, Math.min(ARENA.height - 0.5, u.y + dsin(a) * rad));
           w.emit({ type: 'fx', fx: 'meteorfall', x, y, r: s.params.hitR, side: u.side, color: 0xb070ff });
           pend.push({ at: w.time + 0.5, x, y, bonus: false });
           s.mem.k++; s.mem.nextAt = w.time + s.params.duration / s.params.count;
@@ -288,8 +295,8 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
   move_slow_hit: {
     onBeforeAttack(w, u, s, ctx) {
       // the volley is a rain of arrows that stays stuck in the ground for as long as the slow lasts
-      const t = ctx.target, fall = Math.max(0.15, hyp(t.x - u.x, t.y - u.y) / (u.stats.projectileSpeed || 13));
-      w.addZone({ kind: 'arrowfield', side: u.side, x: t.x, y: t.y, r: u.stats.aoeRadius, remaining: fall + s.params.duration, tickEvery: 1, color: 0xe0b83a, sourceId: u.id, params: { fall } });
+      const t = ctx.target, fall = Math.max(0.4, hyp(t.x - u.x, t.y - u.y) / (u.stats.projectileSpeed || 13));
+      w.addZone({ kind: 'arrowfield', side: u.side, x: t.x, y: t.y, r: u.stats.aoeRadius, remaining: fall + s.params.duration, tickEvery: 1, color: 0xe0b83a, sourceId: u.id, params: { fall, ox: u.x, oy: u.y } });
     },
     onHit(w, u, s, target) {
       if (target.alive && target.kind === 'shikigami') addStatus(target, 'slowMove', s.params.duration, s.params.value, u.id, 'slowmove_' + u.id);
@@ -298,6 +305,10 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
   // Bất Tri Hỏa: butterfly barrier aura; first death -> butterfly -> revives as a burning melee fan dancer.
   butterfly_barrier: {
     deathPriority: 1,
+    customFx: true,
+    onBeforeAttack(w, u, s) {
+      if (s.mem.rage) w.emit({ type: 'fx', fx: 'fanspin', x: u.x, y: u.y, r: s.params.fanR, side: u.side, color: 0xff7a1a });
+    },
     onUpdate(w, u, s, dt) {
       if (s.mem.rage || u.deploying) return;
       if (every(s.mem, 'p', 2, dt, true)) w.emit({ type: 'fx', fx: 'shieldpulse', x: u.x, y: u.y, r: s.params.radius, side: u.side, color: 0x7fe0ff });
@@ -313,6 +324,9 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       w.makeDormant(u, 'egg', s.params.eggTime, u.maxHp * s.params.eggHp, s.params.revive, 'butterfly_barrier');
       u.ghost = true; // butterfly form is just a picture: untargetable, always turns
       return true;
+    },
+    onHit(w, u, s, _t, dealt) {
+      if (s.mem.rage && dealt > 0) w.heal(u, dealt * s.params.lifesteal);
     },
     onRevive(w, u, s) {
       s.mem.rage = true;
