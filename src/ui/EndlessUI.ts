@@ -7,6 +7,7 @@ import { cardArtUrl } from './cardArt';
 import { CHESTS } from '../data/config';
 import { chestChip } from './rewardUi';
 import { COIN } from './icons';
+import { generateWave, themeNames } from '../endless/waves';
 import { BLESSING_MAP, RARITY_LABEL, maxStacks, type BlessingDef } from '../endless/blessings';
 import { ENDLESS } from '../endless/config';
 import { endlessSave, nextMilestone, goldFor, type Payout } from '../endless/store';
@@ -159,12 +160,21 @@ export class EndlessUI {
       <div class="l2"><span class="pt p0"><i></i><em></em></span><span class="pt p1"><i></i><em></em></span><span class="ev"></span><span class="bls"></span></div>
       <div class="l3"><span class="bn"></span><span class="bb"><i></i></span></div>`;
     document.body.appendChild(hud);
+    const bb = document.createElement('button');
+    bb.id = 'en-bl'; bb.dataset.en = 'bl-list';
+    document.body.appendChild(bb);
+    const bn = document.createElement('div');
+    bn.id = 'en-banner';
+    document.body.appendChild(bn);
+    this.bl = bb; this.banner = bn;
     const host = document.createElement('div');
     host.id = 'en-modal';
     document.body.appendChild(host);
     this.hud = hud; this.host = host;
     let bestNow = best;
     this.offs.push(ctl.on('onModal', () => this.syncModal()));
+    this.offs.push(ctl.on('onWaveCompleted', (e: { n: number }) => this.showBanner(`<b>Hoàn thành đợt ${e.n}!</b><span>Chuẩn bị đợt ${e.n + 1}: ${esc(themeNames(generateWave({ seed: ctl.run.seed, n: e.n + 1 }).themes))}</span>`, 3200)));
+    this.offs.push(ctl.on('onWaveStarted', (e: { n: number }) => this.showBanner(`<b>Đợt ${e.n} bắt đầu</b>`, 1800)));
     this.offs.push(ctl.on('onWaveCompleted', (e: { n: number }) => { if (e.n > bestNow) { if (bestNow > 0) ctl.note(`Kỷ lục mới: ${e.n} đợt!`, true); bestNow = e.n; } }));
     this.timer = window.setInterval(() => this.updateHud(best), 160);
     this.updateHud(best);
@@ -175,14 +185,35 @@ export class EndlessUI {
     clearInterval(this.timer);
     for (const o of this.offs) o();
     this.offs = [];
-    this.hud?.remove(); this.host?.remove();
+    this.hud?.remove(); this.host?.remove(); this.bl?.remove(); this.banner?.remove();
+    this.bl = null; this.banner = null;
     this.hud = null; this.host = null; this.ctl = null;
+  }
+
+  private bl: HTMLElement | null = null;
+  private banner: HTMLElement | null = null;
+  private bannerT = 0;
+  private showBanner(html: string, ms: number) {
+    const b = this.banner;
+    if (!b) return;
+    b.innerHTML = html; b.classList.add('on');
+    clearTimeout(this.bannerT);
+    this.bannerT = window.setTimeout(() => b.classList.remove('on'), ms);
+  }
+
+  private blessingList() {
+    const c = this.ctl!;
+    const ids = Object.entries(c.run.stacks).filter(([, n]) => n > 0);
+    const rows = ids.map(([id, n]) => { const b = BLESSING_MAP[id]; return b ? `<div class="en-brow ${b.rarity}"><span class="ic">${b.icon}</span><div><b>${esc(b.name)}${n > 1 ? ` ×${n}` : ''}</b><p>${esc(b.desc)}</p></div></div>` : ''; }).join('') || '<p class="muted">Chưa có Phúc Linh nào. Cứ vài đợt sẽ được chọn 1 trong 3.</p>';
+    return `<div class="en-pop" data-en="bl-close"><div class="en-sheet" data-stop="1"><h2>Phúc Linh đang có</h2><div class="en-bl-list">${rows}</div><button class="btn sm" data-en="bl-close"><span>Đóng</span></button></div></div>`;
   }
 
   private updateHud(best: number) {
     const c = this.ctl, h = this.hud;
     if (!c || !h) return;
     const q = (s: string) => h.querySelector<HTMLElement>(s)!;
+    const nb = Object.values(c.run.stacks).reduce((a, n) => a + (n > 0 ? 1 : 0), 0);
+    if (this.bl) { this.bl.textContent = `✨ ${nb}`; this.bl.title = 'Phúc Linh đang có'; }
     const wave = c.run.wave;
     q('.wv').textContent = `Đợt ${wave}`;
     q('.th').textContent = c.themeText();
@@ -301,7 +332,7 @@ export class EndlessUI {
     const t = e.target as HTMLElement;
     const el = t.closest('[data-en]') as HTMLElement | null;
     if (!el || (el.tagName === 'SELECT')) return;
-    if (el.classList.contains('modal') && t.closest('[data-stop]')) return;
+    if (t.closest('[data-stop]') && !el.closest('[data-stop]')) return;
     const a = el.dataset.en!;
     const c = this.ctl;
     switch (a) {
@@ -315,6 +346,8 @@ export class EndlessUI {
       case 'rules': case 'rewards': this.modal = a; this.rerender(); break;
       case 'close': this.modal = ''; this.rerender(); break;
       case 'next': c?.skipIntermission(); break;
+      case 'bl-list': if (this.host && !c?.modal) this.host.innerHTML = this.blessingList(); break;
+      case 'bl-close': if (this.host && !c?.modal) this.host.innerHTML = ''; break;
       case 'bless': if (c?.pickBlessing(el.dataset.id!)) this.afterChoice(); break;
       case 'bless-skip': if (c) { c.skipEmpty(); this.afterChoice(); } break;
       case 'boss-heal': if (c?.pickBossReward('heal')) this.afterChoice(); break;
@@ -331,7 +364,7 @@ export class EndlessUI {
     }
   }
 
-  private afterChoice() { this.shown = ''; this.syncModal(); }
+  private afterChoice() { this.shown = '\u0000'; this.syncModal(); }
 
   /** selects in the deck popup (change events do not bubble as clicks) */
   bindChange() {

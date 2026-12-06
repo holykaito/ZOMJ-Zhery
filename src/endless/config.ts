@@ -14,9 +14,9 @@ export const ENDLESS = {
   hpPerWave: 0.05,
   atkPerWave: 0.03,
   budgetPerWave: 0.03,
-  portalHpPerWave: 0.02,
+  portalHpPerWave: 0.04,
   /** cost units the AI may spend in wave 1, plus a flat extra every wave (summon density) */
-  baseBudget: 11,
+  baseBudget: 9,
   budgetAddPerWave: 2,
   /** share of the budget given to Đại Linh by wave range: [fromWave, min, max] */
   totemShare: [[1, 0, 0.1], [6, 0.1, 0.2], [11, 0.15, 0.25], [21, 0.2, 0.3]] as [number, number, number][],
@@ -25,9 +25,13 @@ export const ENDLESS = {
   /** boss-only cards stay out of ordinary waves until this wave */
   bossCardsFrom: 21,
   // portals
-  portal: { count: 2, hpFrac: 0.75, respawnSecs: 8, protectSecs: 3, lockAfter: 150, spawnGap: 0.9, spawnProtect: 1.2 },
+  portal: { count: 2, hpFrac: 1.3, respawnSecs: 8, protectSecs: 3, lockAfter: 150, spawnGap: 0.9, spawnProtect: 1.2 },
   /** the portal theme summons this much faster */
   portalThemeSpeed: 1.25,
+  /** after a wave the player's units leave the field this many seconds later (only awakened cards stay, at most keepAwakened) */
+  retreatSecs: 3, keepAwakened: 2,
+  /** most Shikigami (summoned tokens not counted) and Đại Linh the player may have at once: the oldest leaves */
+  playerCap: 12, playerTotemCap: 3,
   // pressure
   rage: { after: 90, every: 10, step: 0.15, max: 2.0 },
   /** after this many seconds the AI melts away (anti stalemate) */
