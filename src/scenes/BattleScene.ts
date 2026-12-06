@@ -7,7 +7,7 @@ import { AIController } from '../ai/AIController';
 import type { Unit } from '../entities/Unit';
 import { getCard } from '../data/cards';
 import { canDeploy } from '../cards/Deploy';
-import { PvpSync, matchLevels, type PvpMatch } from '../core/pvp';
+import { PvpSync, Pvp2Sync, matchLevels, matchLevels2, botStyleOf, type PvpMatch, type Pvp2Match } from '../core/pvp';
 import { ARENA, type Difficulty } from '../data/config';
 import { SpriteAnimator } from '../animation/SpriteAnimation';
 import { animatorConfig } from '../animation/SpriteLibrary';
@@ -40,6 +40,8 @@ export interface BattleConfig {
   onEnd: (result: MatchResult, world: World) => void;
   /** Online PvP: both devices run this match in lockstep; side/perspective come from the match */
   pvp?: { match: PvpMatch };
+  /** Online 2v2: four players, two per team, shared shrines */
+  pvp2?: { match: Pvp2Match };
   /** PvP could not finish (devices out of sync) */
   onAbort?: (reason: string) => void;
   /** Vô Tận Dạ Hành: the run controller owns the world; the AI side is driven by its portals */
@@ -65,7 +67,7 @@ const STEP = 1 / 60;
 export class BattleScene extends Phaser.Scene {
   private world!: World;
   private ai!: { update(w: World, dt: number): void };
-  private sync?: PvpSync;
+  private sync?: PvpSync | Pvp2Sync;
   private cfg!: BattleConfig;
   private views = new Map<number, View>();
   private ground!: Phaser.GameObjects.Graphics;
@@ -109,6 +111,13 @@ export class BattleScene extends Phaser.Scene {
     if (this.cfg.endless) {
       this.world = this.cfg.endless.world;
       this.ai = { update() { /* the portals summon the enemy */ } };
+    } else if (this.cfg.pvp2) {
+      const m = this.cfg.pvp2.match, lv = matchLevels2(m);
+      this.world = new World({
+        decks: [m.decks[0], m.decks[2]], levels: [lv[0], lv[2]], seed: m.seed, towerLevels: [m.plv[0], m.plv[2]],
+        partner: { decks: [m.decks[1], m.decks[3]], levels: [lv[1], lv[3]], towerLevels: [m.plv[1], m.plv[3]] },
+      });
+      this.sync = new Pvp2Sync(this.world, m.slot, m.id, m.human, m.human.map((h, i) => (h ? '' : botStyleOf(m, i))));
     } else if (pv) {
       this.world = new World({ decks: pv.match.decks, levels: matchLevels(pv.match), seed: pv.match.seed, towerLevels: pv.match.plv });
       this.sync = new PvpSync(this.world, pv.match.side, pv.match.id);
@@ -1701,11 +1710,11 @@ export class BattleScene extends Phaser.Scene {
   private playMine(slot: number, x: number, y: number): { ok: boolean; reason?: string } {
     const sy_ = this.sync;
     if (!sy_) return this.world.playCard(0, slot, x, y);
-    const w = this.world, me = sy_.me, st = w.sides[me];
+    const w = this.world, me = sy_.me, st = w.ps(me, sy_.pl);
     const id = st.deck.hand[slot];
     if (!id || w.phase === 'ended') return { ok: false, reason: 'slot' };
     if (st.sealedSlot === slot && st.sealedUntil > w.time) return { ok: false, reason: 'sealed' };
-    if (st.elixir < w.costOf(me, id) + sy_.pendingCost) return { ok: false, reason: 'elixir' };
+    if (st.elixir < w.asPlayer(me, sy_.pl, () => w.costOf(me, id)) + sy_.pendingCost) return { ok: false, reason: 'elixir' };
     if (!canDeploy(w, me, getCard(id), x, y)) return { ok: false, reason: 'zone' };
     sy_.submit([0, slot, x, y, id]);
     return { ok: true };
@@ -1727,7 +1736,7 @@ export class BattleScene extends Phaser.Scene {
     // opponent gone: toast after 5 s, forfeit after 20 s
     const quiet = sync.waiting() ? sync.silence() : 0;
     if (quiet > 5000 && quiet < 20000 && Math.floor(quiet / 1000) % 5 === 0) this.hud.toast('Đang chờ đối thủ…');
-    if (quiet >= 20000 && this.world.phase !== 'ended') { this.timeoutWin = true; this.world.surrender((1 - sync.me) as 0 | 1); }
+    if (quiet >= 20000 && this.world.phase !== 'ended') { this.timeoutWin = true; this.world.surrender(sync.stalledTeam()); }
     if (this.world.phase === 'ended') this.finish();
   }
   timeoutWin = false;

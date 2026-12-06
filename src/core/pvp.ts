@@ -4,6 +4,7 @@ import * as cloud from './cloud';
 import { CARDS } from '../data/cards';
 import type { World } from '../combat/World';
 import { pvpBot, type PvpBotStyle } from '../ai/PvpBot';
+import { AIController } from '../ai/AIController';
 import type { PvpMissionId, PvpMissionStatus } from './pvpSchedule';
 
 export interface PvpMatch {
@@ -103,6 +104,8 @@ export class PvpSync {
   private timer = 0;
   private lastRecv = performance.now();
   desync = false;
+  readonly pl = 0;
+  stalledTeam(): 0 | 1 { return (1 - this.me) as 0 | 1; }
   /** elixir already promised to plays still waiting for their turn */
   pendingCost = 0;
   constructor(private world: World, readonly me: 0 | 1, matchId: string) {
@@ -158,6 +161,122 @@ export class PvpSync {
       }
       for (const t of [...this.own.keys()]) if (t < turn - 4) this.own.delete(t);
     }
+    w.update(dt);
+    this.tick++;
+    return true;
+  }
+  close(delay = 2500) { clearInterval(this.timer); this.flush(); setTimeout(() => this.chan.close(), delay); }
+}
+
+// ------------------------------------------------------------------ 2v2
+export interface Pvp2Match {
+  id: string; slot: number; seed: number; startedAt?: number;
+  names: string[]; plv: number[]; decks: string[][]; lv: number[][]; human: boolean[];
+}
+const botAvg = (m: { human: boolean[]; lv: number[][] }) => {
+  const a = m.lv.filter((_, i) => m.human[i]).flat();
+  return Math.max(1, Math.round(a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)));
+};
+/** Fill bot slots (deterministic from the seed, so every device builds the same bots). */
+export function fill2v2(r: { id: string; slot: number; seed: number; names: string[]; plv: number[]; decks: (string[] | null)[]; lv: (number[] | null)[]; human: boolean[]; started_at?: string }): Pvp2Match {
+  const humansLv = r.lv.map((l, i) => (r.human[i] ? l! : []));
+  const avg = botAvg({ human: r.human, lv: humansLv as number[][] });
+  const hp = r.plv.filter((_, i) => r.human[i]);
+  const avgPlv = Math.max(1, Math.round(hp.reduce((a, b) => a + b, 0) / Math.max(1, hp.length)));
+  const m: Pvp2Match = { id: r.id, slot: r.slot, seed: r.seed, startedAt: r.started_at ? Date.parse(r.started_at) : undefined, names: [], plv: [], decks: [], lv: [], human: r.human };
+  for (let i = 0; i < 4; i++) {
+    if (r.human[i]) { m.names.push(r.names[i]); m.plv.push(r.plv[i]); m.decks.push(r.decks[i]!); m.lv.push(r.lv[i]!); }
+    else { const b = pvpBot(r.seed + 7919 * (i + 1)); m.names.push(`AI · ${b.name}`); m.plv.push(avgPlv); m.decks.push(b.deck); m.lv.push(b.deck.map(() => avg)); }
+  }
+  return m;
+}
+export const botStyleOf = (m: Pvp2Match, i: number) => pvpBot(m.seed + 7919 * (i + 1)).style;
+export const matchLevels2 = (m: Pvp2Match): Record<string, number>[] => m.decks.map((d, i) => levelsOf(d, m.lv[i]));
+
+export async function poll2(deck: string[], lv: number[], level: number, search: string, partner: string): Promise<Pvp2Match | null> {
+  const r = await cloud.api('/rest/v1/rpc/pvp2_find', { method: 'POST', body: JSON.stringify({ p_deck: deck, p_lv: lv, p_level: level, p_search: search, p_partner: partner || null }) });
+  if (!r) return null;
+  if (r.waiting) return null;
+  return fill2v2(r);
+}
+export const leave2 = () => cloud.api('/rest/v1/rpc/pvp2_leave', { method: 'POST', body: '{}' }).catch(() => {});
+export const report2 = (id: string, winner: number, reason = ''): Promise<{ settled: boolean; delta?: number; solo?: boolean; void?: boolean }> =>
+  cloud.api('/rest/v1/rpc/pvp2_report', { method: 'POST', body: JSON.stringify({ p_match: id, p_winner: winner, p_reason: reason }) });
+
+/** Lockstep for up to 4 humans (slot = team*2 + player); bot slots are simulated identically on every device. */
+export class Pvp2Sync {
+  private tick = 0;
+  private own = new Map<number, Cmd[]>();
+  private got: Map<number, Cmd[]>[] = [new Map(), new Map(), new Map(), new Map()];
+  private pending: Cmd[] = [];
+  private acks = [-1, -1, -1, -1];
+  private myH = new Map<number, number>();
+  private oppH = new Map<number, number>();
+  private chan: Chan;
+  private timer = 0;
+  private last = [0, 0, 0, 0].map(() => performance.now());
+  private bots: (AIController | null)[];
+  readonly me: 0 | 1;
+  readonly pl: number;
+  desync = false;
+  pendingCost = 0;
+  constructor(private world: World, readonly slot: number, matchId: string, private human: boolean[], styles: string[]) {
+    this.me = (slot >> 1) as 0 | 1; this.pl = slot & 1;
+    this.own.set(0, []); this.own.set(1, []);
+    this.bots = human.map((h, i) => (h ? null : new AIController((i >> 1) as 0 | 1, 'normal', () => world.rng.next(), styles[i] as PvpBotStyle)));
+    this.chan = new Chan(`realtime:pvp2-${matchId}`, (p) => this.recv(p));
+    this.flush();
+    this.timer = window.setInterval(() => this.flush(), 300);
+  }
+  submit(c: Cmd) { this.pending.push(c); if (c[0] === 0) this.pendingCost += this.world.asPlayer(this.me, this.pl, () => this.world.costOf(this.me, c[4])); }
+  private others() { return [0, 1, 2, 3].filter((i) => i !== this.slot && this.human[i]); }
+  private missing(): number[] { return this.tick % TURN === 0 ? this.others().filter((i) => !this.got[i].has(this.tick / TURN)) : []; }
+  waiting() { return this.missing().length > 0; }
+  silence() { const now = performance.now(); return Math.max(0, ...this.missing().map((i) => now - this.last[i])); }
+  stalledTeam(): 0 | 1 { const now = performance.now(); const m = this.missing().sort((a, b) => now - this.last[b] - (now - this.last[a])); return ((m[0] ?? 0) >> 1) as 0 | 1; }
+  private ackOf(i: number) { let a = -1; while (this.got[i].has(a + 1)) a++; return a; }
+  private flush() {
+    const lo = Math.min(...this.others().map((i) => this.acks[i]), 1e9);
+    const pk: [number, Cmd[]][] = [];
+    for (const [t, c] of this.own) if (t > lo && pk.length < 16) pk.push([t, c]);
+    pk.sort((a, b) => a[0] - b[0]);
+    this.chan.send({ s: this.slot, a: [0, 1, 2, 3].map((i) => this.ackOf(i)), pk, h: [...this.myH].slice(-4) });
+  }
+  private recv(p: any) {
+    if (!p || typeof p.s !== 'number' || p.s === this.slot || !this.human[p.s]) return;
+    this.last[p.s] = performance.now();
+    if (Array.isArray(p.a) && typeof p.a[this.slot] === 'number') this.acks[p.s] = Math.max(this.acks[p.s], p.a[this.slot]);
+    for (const [t, c] of p.pk ?? []) if (!this.got[p.s].has(t)) this.got[p.s].set(t, c);
+    for (const [t, v] of p.h ?? []) { const a = this.myH.get(t); if (a !== undefined && a !== v) this.desync = true; if (!this.oppH.has(t)) this.oppH.set(t, v); }
+  }
+  private hash() {
+    const w = this.world;
+    let h = hashWorld(w);
+    const mix = (n: number) => { h = Math.imul(h ^ (n | 0), 16777619); };
+    for (const s of w.partner ?? []) mix(Math.round(s.elixir * 100));
+    return h >>> 0;
+  }
+  step(dt: number): boolean {
+    const w = this.world;
+    if (this.tick % TURN === 0) {
+      const turn = this.tick / TURN;
+      if (this.missing().length) return false;
+      if (turn % 20 === 0 && turn > 0) { const h = this.hash(); this.myH.set(turn, h); const o = this.oppH.get(turn); if (o !== undefined && o !== h) this.desync = true; }
+      this.own.set(turn + AHEAD, this.pending.splice(0));
+      this.pendingCost = 0;
+      this.flush();
+      for (let sl = 0; sl < 4; sl++) {
+        if (!this.human[sl]) continue;
+        const cmds = (sl === this.slot ? this.own.get(turn) : this.got[sl].get(turn)) ?? [];
+        const team = (sl >> 1) as 0 | 1;
+        for (const c of cmds) {
+          if (c[0] === 1) w.surrender(team);
+          else w.asPlayer(team, sl & 1, () => { if (w.sides[team].deck.hand[c[1]] === c[4]) w.playCard(team, c[1], c[2], c[3]); });
+        }
+      }
+      for (const t of [...this.own.keys()]) if (t < turn - 4) this.own.delete(t);
+    }
+    this.bots.forEach((b, i) => { if (b && w.phase !== 'ended') w.asPlayer((i >> 1) as 0 | 1, i & 1, () => b.update(w, dt)); });
     w.update(dt);
     this.tick++;
     return true;

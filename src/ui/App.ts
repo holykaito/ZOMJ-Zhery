@@ -126,6 +126,7 @@ export class App {
       if (el.dataset?.action === 'adm-ce-chk') { this.admin.setChk(el.dataset.path!, el.dataset.v!, el.checked); return; }
       if (el.dataset?.action === 'adm-ce') { this.admin.setCe(el.dataset.path!, el.value); return; }
       if (el.dataset?.action === 'acc-p') { this.acc.p = el.value; return; }
+      if (el.dataset?.action === 'pvp-partner') { this.pvPartner = el.value.toLowerCase().trim(); return; }
       if (el.dataset?.action !== 'search') return;
       this.filt.q = el.value;
       this.refreshGrid();
@@ -176,7 +177,7 @@ export class App {
       this.maintenanceShown = blocked;
       if (blocked) {
         clearTimeout(this.pvTimer);
-        if (this.pv.phase === 'search') void pvp.leave();
+        if (this.pv.phase === 'search') { void pvp.leave(); void pvp.leave2(); }
         this.pv.phase = 'idle';
         this.tutDone();
         this.cancelDrag();
@@ -1257,6 +1258,9 @@ export class App {
   private pvpClaiming = false;
   private pv: { phase: 'idle' | 'search' | 'found'; since: number; msg: string; rating: { rating: number; games: number; wins: number } | null; opp?: string } = { phase: 'idle', since: 0, msg: '', rating: null };
   private pvTimer = 0;
+  private pvTab: 'solo' | 'duo' = 'solo';
+  private pvPartner = '';
+  private pvPByName = false;
 
   private pvpClock() {
     const now = Date.now(), event = pvpSchedule(now);
@@ -1318,11 +1322,16 @@ export class App {
     const body = !cloud.cloudState().username ? '<div class="panel center muted">Cần đăng nhập tài khoản để chơi PvP.</div>' : `
       <div class="panel"><b>Điểm PvP</b><div class="rstats"><div><span>Điểm</span><b class="num">${pv.rating?.rating ?? '…'}</b></div><div><span>Trận</span><b class="num">${pv.rating?.games ?? 0}</b></div><div><span>Thắng</span><b class="num">${pv.rating?.wins ?? 0}</b></div></div>
       </div>
+      <div class="seg pvp-tabs" role="tablist"><button type="button" class="${this.pvTab === 'solo' ? 'on' : ''}" data-action="pvp-tab" data-t="solo" ${pv.phase === 'idle' ? '' : 'disabled'}>Đánh đơn</button><button type="button" class="${this.pvTab === 'duo' ? 'on' : ''}" data-action="pvp-tab" data-t="duo" ${pv.phase === 'idle' ? '' : 'disabled'}>Đánh đôi</button></div>
+      ${this.pvTab === 'duo' ? `<div class="panel"><b>Đánh đôi 2 vs 2</b><div class="muted small">Hai người một phe dùng chung đền và khu vực; thẻ và quỷ hỏa riêng. Máu đền = tổng máu theo cấp của hai người. Thiếu người sẽ được AI bù vào.</div>
+        <div class="seg"><button type="button" class="${this.pvPByName ? '' : 'on'}" data-action="pvp-pmode" data-m="rand" ${pv.phase === 'idle' ? '' : 'disabled'}>Đồng đội ngẫu nhiên</button><button type="button" class="${this.pvPByName ? 'on' : ''}" data-action="pvp-pmode" data-m="name" ${pv.phase === 'idle' ? '' : 'disabled'}>Tìm theo tên</button></div>
+        ${this.pvPByName ? `<input class="search" type="text" autocapitalize="none" maxlength="16" placeholder="Tên người chơi (bạn bè cũng phải nhập tên bạn)" value="${esc(this.pvPartner)}" data-action="pvp-partner" ${pv.phase === 'idle' ? '' : 'disabled'}/>` : ''}</div>` : ''}
       <div class="panel"><b>Bộ bài: ${esc(deck.name)}</b>
         <div class="seg pvp-deck-picker" role="group" aria-label="Chọn bộ bài PvP">${d.decks.map((_deck, i) => `<button type="button" class="${i === d.activeDeck ? 'on' : ''}" data-action="pvp-deck" data-i="${i}" aria-label="Bộ bài ${i + 1}" aria-pressed="${i === d.activeDeck}" ${pv.phase === 'idle' ? '' : 'disabled'}>${i + 1}</button>`).join('')}</div>
         <div class="deck-grid pvp-deck">${deck.cards.map((id) => `<div class="slotwrap">${this.cardTile(id, { action: 'detail', showName: true })}</div>`).join('')}</div>
       </div>
       ${pv.phase === 'idle' ? '<button class="btn primary" data-action="pvp-find"><span>Tìm đối thủ</span></button>'
+        : pv.phase === 'search' && this.pvTab === 'duo' ? `<div class="panel center"><b>${this.pvPByName ? `Đang chờ ${esc(this.pvPartner)} cũng tìm tên bạn` : 'Đang ghép đồng đội và đối thủ'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
         : pv.phase === 'search' ? `<div class="panel center"><b>${secs < 10 ? 'Tìm người chơi cùng trình độ' : secs < 20 ? 'Đang mở rộng ghép trận' : 'Tìm người chơi hoặc AI'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
         : `<div class="panel center"><b>Đã tìm thấy: ${esc(pv.opp ?? '')}</b></div>`}
       ${pv.msg ? `<div class="panel accmsg">${esc(pv.msg)}</div>` : ''}
@@ -1377,6 +1386,101 @@ export class App {
       this.pvTimer = window.setTimeout(tick, 2000);
     };
     void tick();
+  }
+
+  private pvpFind2() {
+    if (this.screen !== 'pvp' || this.pv.phase !== 'idle') return;
+    const d = load(), deck = activeDeck().cards.slice();
+    if (deck.length !== 10) { this.pv.msg = 'Bộ bài phải đủ 10 thẻ.'; this.rerender(); return; }
+    const partner = this.pvPByName ? this.pvPartner : '';
+    if (this.pvPByName && !partner) { this.pv.msg = 'Hãy nhập tên người chơi muốn ghép đôi.'; this.rerender(); return; }
+    const lv = deck.map((id) => d.collection[id].level);
+    const searchId = crypto.randomUUID();
+    const level = playerLevel();
+    this.pv = { ...this.pv, phase: 'search', since: Date.now(), msg: '' };
+    this.rerender();
+    const search = this.pv;
+    const searching = () => this.pv === search && search.phase === 'search' && this.screen === 'pvp';
+    let failures = 0;
+    const tick = async () => {
+      if (!searching()) return;
+      try {
+        const m = await pvp.poll2(deck, lv, level, searchId, partner);
+        failures = 0;
+        if (!searching()) return;
+        if (m) {
+          const me = m.slot >> 1;
+          const mates = m.names.filter((_, i) => i >> 1 === me && i !== m.slot), foes = m.names.filter((_, i) => i >> 1 !== me);
+          const found = this.pv = { ...this.pv, phase: 'found', opp: `${foes.join(' + ')} · đồng đội: ${mates.join(', ')}` };
+          this.rerender();
+          this.pvTimer = window.setTimeout(() => { if (this.screen === 'pvp' && this.pv === found) this.startPvp2(m); }, 1400);
+          return;
+        }
+      } catch (err) {
+        if (!searching()) return;
+        const msg = String((err as Error)?.message ?? err);
+        if (/function|pvp2/i.test(msg) || ++failures >= 3) {
+          search.msg = /function|pvp2/i.test(msg) ? 'Máy chủ chưa có chế độ đánh đôi (cần chạy file SQL phase15).' : 'Chưa kết nối được với ghép trận PvP. Hãy thử lại.';
+          search.phase = 'idle';
+          this.rerender();
+          return;
+        }
+      }
+      this.rerender();
+      this.pvTimer = window.setTimeout(tick, 2000);
+    };
+    void tick();
+  }
+
+  private startPvp2(m: pvp.Pvp2Match) {
+    if (this.maintenanceBlocked()) return;
+    const me = (m.slot >> 1) as 0 | 1, pl = m.slot & 1, d = load();
+    const foes = m.names.filter((_, i) => i >> 1 !== me).join(' + ');
+    const mode: Mode = { kind: 'pvp', oppName: foes };
+    this.mode = mode;
+    setPerspective(me, foes, pl);
+    const deck = m.decks[m.slot];
+    const event = pvpSchedule(Number.isFinite(m.startedAt) ? m.startedAt! : Date.now());
+    const rewardRng = new Rng(m.seed ^ (1234 + m.slot));
+    const cfg: BattleConfig = {
+      playerDeck: deck, aiDeck: m.decks[0], playerLevels: {}, aiLevels: {}, difficulty: 'normal', pvp2: { match: m }, seed: m.seed,
+      showDamageNumbers: d.settings.showDamageNumbers, reducedEffects: d.settings.reducedEffects,
+      onAbort: () => { this.stopBattle(); setPerspective(0); this.pv = { ...this.pv, phase: 'idle', msg: 'Các máy bị lệch trận, trận đấu bị hủy (không tính điểm).' }; this.show('pvp'); },
+      onEnd: (r0, world0) => {
+        const result = { ...r0, winner: (r0.winner === -1 ? -1 : r0.winner === me ? 0 : 1) as 0 | 1 | -1, crowns: [r0.crowns[me], r0.crowns[1 - me]] as [number, number] };
+        const mine = world0.ps(me, pl);
+        const world = Object.create(world0, { sides: { value: [mine, world0.sides[1 - me]] } });
+        const outcome = result.winner === 0 ? 'win' : result.winner === 1 ? 'lose' : 'draw';
+        const completed = world0.time >= 20;
+        const reward = completed ? grantRewards(outcome, deck, rewardRng, mine.cardUses, false, undefined, event) : { gold: 0, cards: [], chest: null };
+        if (completed) recordMatchQuests(result, world);
+        void cloud.logMatch({ mode: `pvp2|${foes}`, deck, opp: m.decks[(1 - me) * 2], result: outcome, secs: world0.time });
+        const xp = completed ? addXp(matchXp(outcome) * event.rewards) : undefined;
+        const pvpBonus = completed ? [event.active?.label, event.weekend ? 'Thêm mảnh Thức thần cuối tuần' : ''].filter(Boolean).join(' · ') : '';
+        this.pvpNote = completed ? '…' : 'Trận chưa hoàn thành';
+        const update = (note: string) => {
+          if (this.lastResult?.result !== result) return;
+          this.pvpNote = note;
+          if (this.screen === 'result') this.rerender();
+        };
+        this.lastResult = { result, reward, world, mode, xp, pvpBonus };
+        this.show('result');
+        if (completed) {
+          void pvp.report2(m.id, r0.winner, r0.reason === 'surrender' && r0.winner === me ? 'timeout' : '').then((r) => {
+            update(r.void ? 'Không tính (các máy báo khác nhau)' : r.solo ? 'Đánh với AI · 0 điểm xếp hạng' : r.delta !== undefined ? `${r.delta >= 0 ? '+' : ''}${r.delta}` : 'Chờ xác nhận từ người chơi khác');
+          }).catch(() => update('Không gửi được kết quả'));
+          void online.pushRank();
+        }
+      },
+    };
+    this.show('battle');
+    const sm = this.game.scene;
+    if (sm.isActive('Battle') || sm.isPaused('Battle')) sm.stop('Battle');
+    setLayout(wantsDesktop());
+    if (this.game.scale.gameSize.width !== GAME_W || this.game.scale.gameSize.height !== GAME_H) this.game.scale.setGameSize(GAME_W, GAME_H);
+    sm.start('Battle', cfg);
+    requestAnimationFrame(() => this.game.scale.refresh());
+    setTimeout(() => this.game.scale.refresh(), 100);
   }
 
   private startPvp(m: pvp.PvpMatch) {
@@ -1607,7 +1711,7 @@ export class App {
         if (el.dataset.label) this.wipLabel = el.dataset.label;
         this.show(el.dataset.to as Screen);
         if (el.dataset.to === 'barrier') void this.fillReal();
-        if (this.pv.phase === 'search') { this.pv.phase = 'idle'; clearTimeout(this.pvTimer); void pvp.leave(); }
+        if (this.pv.phase === 'search') { this.pv.phase = 'idle'; clearTimeout(this.pvTimer); void pvp.leave(); void pvp.leave2(); }
         if (el.dataset.to === 'pvp') this.openPvp();
         if (el.dataset.to === 'profile' && cloud.cloudState().username) void pvp.myRating().then((r) => { this.pv.rating = r; if (this.screen === 'profile') this.rerender(); });
         if (el.dataset.to === 'rank') this.online.openRank();
@@ -1764,9 +1868,11 @@ export class App {
         return;
       }
       case 'notice-ok': cloud.clearNotices(); return;
-      case 'pvp-find': this.pvpFind(); return;
+      case 'pvp-find': if (this.pvTab === 'duo') this.pvpFind2(); else this.pvpFind(); return;
+      case 'pvp-tab': if (this.pv.phase === 'idle') { this.pvTab = el.dataset.t === 'duo' ? 'duo' : 'solo'; this.rerender(); } return;
+      case 'pvp-pmode': if (this.pv.phase === 'idle') { this.pvPByName = el.dataset.m === 'name'; this.rerender(); } return;
       case 'pvp-mission': if (this.screen === 'pvp') void this.receivePvpMission(el.dataset.id as PvpMissionId); return;
-      case 'pvp-cancel': this.pv.phase = 'idle'; clearTimeout(this.pvTimer); void pvp.leave(); this.rerender(); return;
+      case 'pvp-cancel': this.pv.phase = 'idle'; clearTimeout(this.pvTimer); void pvp.leave(); void pvp.leave2(); this.rerender(); return;
       case 'rk-tab': case 'rk-who': case 'rk-en': case 'rk-close': case 'mk-tab': case 'mk-reload': case 'mk-pick': case 'mk-give': case 'mk-ask': void this.online.handle(a, el); return;
       case 'pf-fav-open': this.favOpen = !this.favOpen; this.rerender(); return;
       case 'pf-fav': { const pr = (d.profile ??= {}); const f = (pr.favs ??= []); const i = f.indexOf(el.dataset.id!); if (i >= 0) f.splice(i, 1); else if (f.length < 3) f.push(el.dataset.id!); save(); void online.pushRank(true); this.rerender(); return; }
