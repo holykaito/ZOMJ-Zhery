@@ -7,6 +7,7 @@ const sec = (title: string, rows: [string, string][]) =>
 
 export function guideHtml(header: string): string {
   return `<div class="screen">${header}<div class="scroll pad guide">
+    <section class="gd-sec"><h3>Trận hướng dẫn</h3><p>Chơi một trận tập có người chỉ từng bước: cách thả thẻ, quỷ hỏa, đánh Đền. Không có phần thưởng.</p><button class="btn primary" data-action="tut-replay"><span>Chơi trận hướng dẫn</span></button></section>
     ${sec('Chiến trường', [
       ['Mục tiêu', 'Phá Đền chính của đối thủ để thắng ngay. Hết giờ thì bên phá được nhiều đền hơn sẽ thắng; hòa thì vào hiệp phụ, bên phá đền trước thắng.'],
       ['Đền', 'Mỗi bên có 2 Đền phòng thủ và 1 Đền chính. Đền tự bắn kẻ địch đến gần. Đền chính chỉ bắt đầu bắn khi bị tấn công hoặc khi một đền phòng thủ của phe đó sụp.'],
