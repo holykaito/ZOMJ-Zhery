@@ -45,20 +45,20 @@ export const BLESSINGS: BlessingDef[] = [
   B('baclinh', 'Bách Linh', 'rare', '🐾', 0.2, 'Thức Thần có cost không quá 2 tăng 20% HP.', { need: 'cheap' }),
   B('tronglinh', 'Trọng Linh', 'rare', '🐘', 0.15, 'Thức Thần có cost từ 6 trở lên tăng 15% ATK.', { need: 'costly' }),
   B('doanmach', 'Đoạn Mạch', 'rare', '⛓️', 3, 'Tăng thời gian tái tạo Cổng Quỷ Môn thêm 3 giây (tối đa 14 giây).'),
-  B('chandong', 'Chấn Động', 'rare', '💥', 1.5, 'Khi Thức Thần phá hủy công trình AI, gây sát thương diện rộng bằng 150% ATK cơ bản (mỗi Cổng một lần mỗi đợt).', { need: 'shiki' }),
+  B('chandong', 'Chấn Động', 'rare', '💥', 1.5, 'Khi Thức Thần phá hủy công trình AI, gây sát thương diện rộng bằng 150% ATK cơ bản (mỗi Cổng một lần mỗi màn).', { need: 'shiki' }),
   B('phalinh', 'Phá Linh', 'rare', '🔱', 0.25, 'Tăng 25% sát thương lên Đại Linh AI và công trình phụ trợ Boss.'),
   // huyền thoại
-  B('bachquy', 'Bách Quỷ', 'legend', '👹', 3, 'Đầu mỗi đợt, triệu hồi miễn phí một Thức Thần ngẫu nhiên trong bộ bài có cost không quá 3.', { need: 'shiki' }),
+  B('bachquy', 'Bách Quỷ', 'legend', '👹', 3, 'Đầu mỗi màn, triệu hồi miễn phí một Thức Thần ngẫu nhiên trong bộ bài có cost không quá 3.', { need: 'shiki' }),
   B('thienan', 'Thiên Ân', 'legend', '☀️', 0.15, 'Một lần duy nhất: chặn sát thương chí tử lên Đền Chính và hồi về 15% HP tối đa.'),
   B('votanhoa', 'Vô Tận Hỏa', 'legend', '♾️', 2, 'Mỗi 30 giây chiến đấu nhận thêm 2 Quỷ Hỏa.'),
-  B('linhhonbk', 'Linh Hồn Bất Diệt', 'legend', '👻', 0.3, 'Thức Thần đầu tiên bị tiêu diệt mỗi đợt được hồi sinh với 30% HP.', { need: 'shiki' }),
-  B('amduong', 'Âm Dương Trận', 'legend', '☯️', 0.1, 'Đầu mỗi đợt, các Đền nhận khiên bằng 10% HP tối đa.'),
+  B('linhhonbk', 'Linh Hồn Bất Diệt', 'legend', '👻', 0.3, 'Thức Thần đầu tiên bị tiêu diệt mỗi màn được hồi sinh với 30% HP.', { need: 'shiki' }),
+  B('amduong', 'Âm Dương Trận', 'legend', '☯️', 0.1, 'Đầu mỗi màn, các Đền nhận khiên bằng 10% HP tối đa.'),
   B('daiphap', 'Đại Pháp', 'legend', '🌀', 2, 'Sau mỗi 3 lần dùng Phép Thuật, lần kế tiếp giảm 2 cost (tối thiểu 1).', { need: 'spell' }),
-  B('linhquan', 'Linh Quân', 'legend', '👥', 0.5, 'Lần đầu triển khai Thức Thần cost không quá 4 mỗi đợt, có thêm một bản sao 50% HP và 50% ATK.', { need: 'shiki' }),
+  B('linhquan', 'Linh Quân', 'legend', '👥', 0.5, 'Lần đầu triển khai Thức Thần cost không quá 4 mỗi màn, có thêm một bản sao 50% HP và 50% ATK.', { need: 'shiki' }),
   B('tranthu', 'Trấn Thủ', 'legend', '🏰', 0.15, 'Khi một Đền Phòng Thủ bị phá hủy, Đền Chính nhận khiên 15% HP tối đa (mỗi vị trí một lần).'),
   B('tramvuong', 'Trảm Vương', 'legend', '🗡️', 1, 'Thức Thần chuyên đánh công trình có thể tấn công Tinh Anh và Boss khi không còn công trình ở gần.', { need: 'siege' }),
-  B('phagioi', 'Phá Giới', 'legend', '🌌', 2, 'Lần đầu phá hủy Cổng Quỷ Môn mỗi đợt: nhận 2 Quỷ Hỏa và hồi 3% HP tối đa cho Đền Chính.'),
-  B('linhthanh', 'Linh Thành', 'legend', '🧿', 0.5, 'Đại Linh đầu tiên bạn triển khai mỗi đợt tăng 50% HP và 30% thời gian tồn tại.', { need: 'totem' }),
+  B('phagioi', 'Phá Giới', 'legend', '🌌', 2, 'Lần đầu phá hủy Cổng Quỷ Môn mỗi màn: nhận 2 Quỷ Hỏa và hồi 3% HP tối đa cho Đền Chính.'),
+  B('linhthanh', 'Linh Thành', 'legend', '🧿', 0.5, 'Đại Linh đầu tiên bạn triển khai mỗi màn tăng 50% HP và 30% thời gian tồn tại.', { need: 'totem' }),
 ];
 
 export const BLESSING_MAP: Record<string, BlessingDef> = Object.fromEntries(BLESSINGS.map((b) => [b.id, b]));

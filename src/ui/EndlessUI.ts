@@ -58,11 +58,11 @@ export class EndlessUI {
     const deck = activeDeck().cards;
     return `<div class="screen en-screen">${header}<div class="scroll pad">
       <div class="panel en-hero"><h2>Vô Tận Dạ Hành</h2>
-        <p>Bảo vệ Đền Chính trước những đợt Bách Quỷ không ngừng, phá hủy Quỷ Môn và xây dựng đội hình sinh tồn mạnh nhất.</p>
+        <p>Mỗi màn là một trận với 3 đền như trận thường: hạ Đền Chính của địch để qua màn, trước khi Đền Chính của bạn bị hạ. Mỗi màn địch dùng một bộ bài khác nhau.</p>
         <div class="en-stats">
-          <div><span>Kỷ lục</span><b class="num">${best ? `${best} đợt` : '—'}</b></div>
-          <div><span>Tuần này</span><b class="num">${e.weekly.best ? `${e.weekly.best.waves} đợt` : '—'}</b></div>
-          <div><span>Mốc kế</span><b class="num">${next ? `Đợt ${next.wave}` : 'Đã đủ'}</b>${next ? `<i>${esc(CHESTS[next.chest].name)}</i>` : ''}</div>
+          <div><span>Kỷ lục</span><b class="num">${best ? `${best} màn` : '—'}</b></div>
+          <div><span>Tuần này</span><b class="num">${e.weekly.best ? `${e.weekly.best.waves} màn` : '—'}</b></div>
+          <div><span>Mốc kế</span><b class="num">${next ? `Màn ${next.wave}` : 'Đã đủ'}</b>${next ? `<i>${esc(CHESTS[next.chest].name)}</i>` : ''}</div>
           <div><span>Vàng hôm nay</span><b class="num">${e.daily.gold}/${cap}</b></div>
         </div>
         <div class="muted small center">Bản đồ thử thách: Bình An Kinh (cố định) · Phiên bản cân bằng ${ENDLESS.version}</div>
@@ -71,7 +71,7 @@ export class EndlessUI {
         <b>Bộ bài hiện tại</b>
         <div class="en-deck">${deck.map((id) => `<span class="en-chip r-${getCard(id).rarity}"><img src="${cardArtUrl(id)}" alt=""/><b>${getCard(id).cost}</b></span>`).join('')}</div>
       </div>
-      ${run ? `<div class="panel en-save"><b>Tiến trình đang lưu</b><div>Đang ở đợt <b class="num">${run.wave}</b> · đã qua <b class="num">${run.stats.waves}</b> đợt · ${run.ranked ? 'tính xếp hạng' : '<span class="muted">không tính xếp hạng</span>'}</div></div>` : ''}
+      ${run ? `<div class="panel en-save"><b>Tiến trình đang lưu</b><div>Đang ở màn <b class="num">${run.wave}</b> · đã qua <b class="num">${run.stats.waves}</b> màn · ${run.ranked ? 'tính xếp hạng' : '<span class="muted">không tính xếp hạng</span>'}</div></div>` : ''}
       <div class="en-btns">
         ${run ? '<button class="btn primary" data-en="resume"><span>Tiếp tục</span></button>' : ''}
         <button class="btn ${run ? '' : 'primary'}" data-en="start"><span>${run ? 'Bắt đầu mới' : 'Bắt đầu'}</span></button>
@@ -90,21 +90,21 @@ export class EndlessUI {
     let body = '';
     if (m === 'rules') {
       body = `<h2>Luật chơi</h2><div class="en-text">
-        <p>• Bảo vệ <b>Đền Chính</b>. Lượt chơi kết thúc khi Đền Chính bị phá. Không giới hạn số đợt.</p>
-        <p>• AI không có đền: nó có hai <b>Cổng Quỷ Môn</b> triệu hồi quân. Phá cổng để gián đoạn triệu hồi (cổng tái tạo sau ${ENDLESS.portal.respawnSecs}s, bảo hộ ${ENDLESS.portal.protectSecs}s). Không cần phá cổng để qua đợt; sau ${ENDLESS.portal.lockAfter}s cổng không thể bị phá thêm.</p>
-        <p>• Qua đợt khi AI đã triệu hồi hết và bạn diệt sạch quân (kể cả Tinh Anh, Boss và công trình phụ trợ). Sau ${ENDLESS.rage.after}s địch Cuồng Bạo: +${Math.round(ENDLESS.rage.step * 100)}% ATK mỗi ${ENDLESS.rage.every}s.</p>
-        <p>• Mỗi 5 đợt có Tinh Anh (trừ đợt Boss), mỗi 10 đợt có Boss. HP đền, Thức Thần còn sống và Quỷ Hỏa được giữ qua các đợt.</p>
-        <p>• Sau mỗi ${ENDLESS.blessingEvery} đợt chọn 1 trong 3 <b>Phúc Linh</b>. Sau mỗi 10 đợt chọn phần thưởng Boss (đợt Boss) và được <b>Chỉnh Đốn Đội Hình</b>: đổi tối đa ${ENDLESS.maxCardReplacements} thẻ.</p>
-        <p>• Sau mỗi 5 đợt có ${Math.round(ENDLESS.eventChance * 100)}% xuất hiện một biến cố cho đợt kế tiếp.</p>
+        <p>• Bảo vệ <b>Đền Chính</b>. Lượt chơi kết thúc khi Đền Chính bị phá. Không giới hạn số màn.</p>
+        <p>• Địch có 3 đền (2 đền phụ và Đền Chính) mạnh dần theo màn. Hạ Đền Chính là qua màn; quân và đền địch biến mất.</p>
+        <p>• Giữa các màn có thời gian nghỉ: không thả được quân. Sau ${ENDLESS.rage.after}s địch Cuồng Bạo: +${Math.round(ENDLESS.rage.step * 100)}% ATK mỗi ${ENDLESS.rage.every}s.</p>
+        <p>• Mỗi 5 màn có Tinh Anh (trừ màn Boss), mỗi 10 màn có Boss. HP đền và Quỷ Hỏa của bạn được giữ qua các màn; quân của bạn rút đi sau mỗi màn.</p>
+        <p>• Sau mỗi ${ENDLESS.blessingEvery} màn chọn 1 trong 3 <b>Phúc Linh</b>. Sau mỗi 10 màn chọn phần thưởng Boss (màn Boss) và được <b>Chỉnh Đốn Đội Hình</b>: đổi tối đa ${ENDLESS.maxCardReplacements} thẻ.</p>
+        <p>• Sau mỗi 5 màn có ${Math.round(ENDLESS.eventChance * 100)}% xuất hiện một biến cố cho màn kế tiếp.</p>
         <p>• Phúc Linh, biến cố và thức tỉnh chỉ có hiệu lực trong lượt chơi này, không đổi dữ liệu thẻ.</p>
-        <p>• Xếp hạng: nhiều đợt hơn &gt; thời gian chiến đấu ngắn hơn &gt; HP Đền Chính cao hơn &gt; đạt sớm hơn. Tải lại giữa đợt sẽ không tính xếp hạng.</p></div>`;
+        <p>• Xếp hạng: nhiều màn hơn &gt; thời gian chiến đấu ngắn hơn &gt; HP Đền Chính cao hơn &gt; đạt sớm hơn. Tải lại giữa màn sẽ không tính xếp hạng.</p></div>`;
     } else if (m === 'rewards') {
       const R = ENDLESS.reward;
       body = `<h2>Phần thưởng</h2><div class="en-text">
-        <p><b>Vàng mỗi lượt:</b> tăng theo số đợt, Tinh Anh và Boss (ví dụ 10 đợt ≈ ${goldFor(10, 1, 1)}, 30 đợt ≈ ${goldFor(30, 6, 3)}). Tối đa ${R.dailyGoldCap}/ngày, reset 00:00 giờ Việt Nam. Hết giới hạn vẫn chơi và lên bảng xếp hạng.</p>
+        <p><b>Vàng mỗi lượt:</b> tăng theo số màn, Tinh Anh và Boss (ví dụ 10 màn ≈ ${goldFor(10, 1, 1)}, 30 màn ≈ ${goldFor(30, 6, 3)}). Tối đa ${R.dailyGoldCap}/ngày, reset 00:00 giờ Việt Nam. Hết giới hạn vẫn chơi và lên bảng xếp hạng.</p>
         <p><b>Mốc lần đầu</b> (mỗi tài khoản một lần):</p>
-        <div class="en-ms">${ENDLESS.milestones.map((x) => `<span class="${endlessSave().claimed.includes(x.wave) ? 'done' : ''}">Đợt ${x.wave}: ${esc(CHESTS[x.chest].name)}</span>`).join('')}</div>
-        <p><b>Bảng xếp hạng tuần</b> (cần ≥ ${R.minWavesWeekly} đợt):</p>
+        <div class="en-ms">${ENDLESS.milestones.map((x) => `<span class="${endlessSave().claimed.includes(x.wave) ? 'done' : ''}">Màn ${x.wave}: ${esc(CHESTS[x.chest].name)}</span>`).join('')}</div>
+        <p><b>Bảng xếp hạng tuần</b> (cần ≥ ${R.minWavesWeekly} màn):</p>
         <div class="en-ms"><span>Top 1: Rương kim cương + danh hiệu tuần (chưa có khung đại diện, sẽ bổ sung)</span><span>Top 2–3: Rương kim cương</span><span>Top 4–10: Rương vàng</span><span>Top 11–50: Rương bạc</span><span>Top 51–100: Rương đồng</span></div>
         <p class="muted small">Phần thưởng tuần được nhận ở màn Bảng xếp hạng Vô Tận sau khi tuần kết thúc.</p></div>`;
     } else if (m === 'confirm') {
@@ -124,18 +124,18 @@ export class EndlessUI {
     const aw = Object.entries(s.awake).filter(([, n]) => n > 0).map(([id, n]) => `<span class="en-bl legend">✨ ${esc(nm(id))}${n > 1 ? ` ×${n}` : ''}</span>`).join('');
     return `<div class="screen en-screen"><div class="scroll pad">
       <div class="panel en-hero"><h2>Kết thúc lượt</h2>
-        <div class="en-big"><b class="num">${s.waves}</b><span>đợt hoàn thành</span></div>
-        <div class="center">${s.waves > 0 ? `Thất bại ở đợt ${s.failedWave}` : 'Chưa qua được đợt nào'}${p.record ? ' · <b class="en-new">Kỷ lục mới!</b>' : ''}${p.weeklyRecord ? ' · <b class="en-new">Kỷ lục tuần!</b>' : ''}</div>
+        <div class="en-big"><b class="num">${s.waves}</b><span>màn hoàn thành</span></div>
+        <div class="center">${s.waves > 0 ? `Thất bại ở màn ${s.failedWave}` : 'Chưa qua được màn nào'}${p.record ? ' · <b class="en-new">Kỷ lục mới!</b>' : ''}${p.weeklyRecord ? ' · <b class="en-new">Kỷ lục tuần!</b>' : ''}</div>
         <div class="en-stats">
           ${stat('Kỷ lục cá nhân', endlessSave().best?.waves ?? 0)}${stat('Thứ hạng', esc(r.rank))}${stat('Thời gian chiến đấu', mmss(s.time))}${stat('Boss đã hạ', s.bosses)}${stat('Cổng Quỷ Môn đã phá', s.portals)}${stat('Tinh Anh đã hạ', s.elites)}
         </div></div>
       <div class="panel"><b>Phần thưởng</b>
         <div class="en-pay"><span>${COIN} <b class="num">+${p.gold}</b> vàng${p.capped ? ` <i class="muted small">(chạm giới hạn ngày, lẽ ra ${p.goldRaw})</i>` : ''}</span>
-        ${p.chests.map((c) => `<span>${chestChip(c.chest)} Mốc đợt ${c.wave}</span>`).join('')}</div>
-        ${s.ranked ? '' : '<div class="muted small">Lượt này không tính xếp hạng (đã tải lại giữa đợt).</div>'}
+        ${p.chests.map((c) => `<span>${chestChip(c.chest)} Mốc màn ${c.wave}</span>`).join('')}</div>
+        ${s.ranked ? '' : '<div class="muted small">Lượt này không tính xếp hạng (đã tải lại giữa màn).</div>'}
         ${r.submitted === false && s.ranked ? '<div class="muted small">Chưa gửi được thành tích lên bảng xếp hạng (cần đăng nhập và chạy phase14-endless.sql).</div>' : ''}</div>
       <div class="panel"><b>Phúc Linh đã nhận</b><div class="en-bls">${bl}</div>${aw ? `<b>Thẻ đã Thức Tỉnh</b><div class="en-bls">${aw}</div>` : ''}
-        ${s.history.length ? `<b>Chỉnh Đốn Đội Hình</b>${s.history.map((h) => `<div class="small">Sau đợt ${h.wave}: thay ${h.replaced} thẻ${h.replaced ? ` (${h.before.filter((id) => !h.after.includes(id)).map(nm).join(', ')} → ${h.after.filter((id) => !h.before.includes(id)).map(nm).join(', ')})` : ''}</div>`).join('')}` : ''}</div>
+        ${s.history.length ? `<b>Chỉnh Đốn Đội Hình</b>${s.history.map((h) => `<div class="small">Sau màn ${h.wave}: thay ${h.replaced} thẻ${h.replaced ? ` (${h.before.filter((id) => !h.after.includes(id)).map(nm).join(', ')} → ${h.after.filter((id) => !h.before.includes(id)).map(nm).join(', ')})` : ''}</div>`).join('')}` : ''}</div>
       <div class="panel"><b>Đóng góp từng thẻ</b>
         <div class="en-cards">${cards.map(([id, c]) => `<div class="en-crow"><img src="${cardArtUrl(id)}" alt=""/><span>${esc(nm(id))}</span><i class="num">Dùng ${c.plays}</i><i class="num">ST ${Math.round(c.dmg)}</i><i class="num">Công trình ${Math.round(c.bld)}</i><i class="num">Hạ ${c.kills}</i></div>`).join('') || '<span class="muted small">Chưa có dữ liệu.</span>'}</div>
         <div class="en-stats">${stat('Tổng sát thương', Math.round(st.damage))}${stat('Sát thương công trình AI', Math.round(st.bldDamage))}${stat('Tổng hồi phục', Math.round(st.healed))}${stat('Khiên hấp thụ', Math.round(st.shieldAbsorbed))}${stat('Thời gian khống chế', `${Math.round(st.ccSecs)}s`)}${stat('Quỷ Hỏa đã dùng', Math.round(st.elixirSpent))}${stat('Đại Linh AI đã phá', st.totemKills)}${stat('Công trình Boss đã phá', st.structKills)}${stat('Tổng thời gian cổng bị vô hiệu', `${Math.round(st.portalDownSecs)}s`)}</div>
@@ -156,8 +156,8 @@ export class EndlessUI {
     this.shown = '';
     const hud = document.createElement('div');
     hud.id = 'en-hud';
-    hud.innerHTML = `<div class="l1"><b class="wv"></b><span class="th"></span><span class="left"></span><span class="tm"></span><span class="bs"></span><button class="nx" data-en="next">Đợt tiếp theo ▶</button></div>
-      <div class="l2"><span class="pt p0"><i></i><em></em></span><span class="pt p1"><i></i><em></em></span><span class="ev"></span><span class="bls"></span></div>
+    hud.innerHTML = `<div class="l1"><b class="wv"></b><span class="th"></span><span class="left"></span><span class="tm"></span><span class="bs"></span><button class="nx" data-en="next">Màn tiếp theo ▶</button></div>
+      <div class="l2"><span class="pt p0"><i></i><em></em></span><span class="pt p1"><i></i><em></em></span><span class="pt p2"><i></i><em></em></span><span class="ev"></span><span class="bls"></span></div>
       <div class="l3"><span class="bn"></span><span class="bb"><i></i></span></div>`;
     document.body.appendChild(hud);
     const bb = document.createElement('button');
@@ -173,9 +173,9 @@ export class EndlessUI {
     this.hud = hud; this.host = host;
     let bestNow = best;
     this.offs.push(ctl.on('onModal', () => this.syncModal()));
-    this.offs.push(ctl.on('onWaveCompleted', (e: { n: number }) => this.showBanner(`<b>Hoàn thành đợt ${e.n}!</b><span>Chuẩn bị đợt ${e.n + 1}: ${esc(themeNames(generateWave({ seed: ctl.run.seed, n: e.n + 1 }).themes))}</span>`, 3200)));
-    this.offs.push(ctl.on('onWaveStarted', (e: { n: number }) => this.showBanner(`<b>Đợt ${e.n} bắt đầu</b>`, 1800)));
-    this.offs.push(ctl.on('onWaveCompleted', (e: { n: number }) => { if (e.n > bestNow) { if (bestNow > 0) ctl.note(`Kỷ lục mới: ${e.n} đợt!`, true); bestNow = e.n; } }));
+    this.offs.push(ctl.on('onWaveCompleted', (e: { n: number }) => this.showBanner(`<b>Hoàn thành màn ${e.n}!</b><span>Chuẩn bị màn ${e.n + 1}: ${esc(themeNames(generateWave({ seed: ctl.run.seed, n: e.n + 1 }).themes))}</span>`, 3200)));
+    this.offs.push(ctl.on('onWaveStarted', (e: { n: number }) => this.showBanner(`<b>Màn ${e.n} bắt đầu</b>`, 1800)));
+    this.offs.push(ctl.on('onWaveCompleted', (e: { n: number }) => { if (e.n > bestNow) { if (bestNow > 0) ctl.note(`Kỷ lục mới: ${e.n} màn!`, true); bestNow = e.n; } }));
     this.timer = window.setInterval(() => this.updateHud(best), 160);
     this.updateHud(best);
     this.syncModal();
@@ -204,7 +204,7 @@ export class EndlessUI {
   private blessingList() {
     const c = this.ctl!;
     const ids = Object.entries(c.run.stacks).filter(([, n]) => n > 0);
-    const rows = ids.map(([id, n]) => { const b = BLESSING_MAP[id]; return b ? `<div class="en-brow ${b.rarity}"><span class="ic">${b.icon}</span><div><b>${esc(b.name)}${n > 1 ? ` ×${n}` : ''}</b><p>${esc(b.desc)}</p></div></div>` : ''; }).join('') || '<p class="muted">Chưa có Phúc Linh nào. Cứ vài đợt sẽ được chọn 1 trong 3.</p>';
+    const rows = ids.map(([id, n]) => { const b = BLESSING_MAP[id]; return b ? `<div class="en-brow ${b.rarity}"><span class="ic">${b.icon}</span><div><b>${esc(b.name)}${n > 1 ? ` ×${n}` : ''}</b><p>${esc(b.desc)}</p></div></div>` : ''; }).join('') || '<p class="muted">Chưa có Phúc Linh nào. Cứ vài màn sẽ được chọn 1 trong 3.</p>';
     return `<div class="en-pop" data-en="bl-close"><div class="en-sheet" data-stop="1"><h2>Phúc Linh đang có</h2><div class="en-bl-list">${rows}</div><button class="btn sm" data-en="bl-close"><span>Đóng</span></button></div></div>`;
   }
 
@@ -215,10 +215,9 @@ export class EndlessUI {
     const nb = Object.values(c.run.stacks).reduce((a, n) => a + (n > 0 ? 1 : 0), 0);
     if (this.bl) { this.bl.textContent = `✨ ${nb}`; this.bl.title = 'Phúc Linh đang có'; }
     const wave = c.run.wave;
-    q('.wv').textContent = `Đợt ${wave}`;
+    q('.wv').textContent = `Màn ${wave}`;
     q('.th').textContent = c.themeText();
-    const pp = c.planProgress;
-    q('.left').textContent = c.phase === 'WAVE_ACTIVE' ? `Còn ${c.enemiesLeft} · triệu hồi ${pp.done}/${pp.total}` : c.countdown > 0 ? `Nghỉ ${Math.ceil(c.countdown)}s` : '';
+    q('.left').textContent = c.phase === 'WAVE_ACTIVE' ? `Địch còn ${c.enemiesLeft} quân` : c.countdown > 0 ? `Nghỉ ${Math.ceil(c.countdown)}s` : '';
     q('.tm').textContent = `⏱ ${mmss(c.run.battleTime)}`;
     q('.bs').textContent = `Kỷ lục ${Math.max(best, c.run.stats.waves)}`;
     const nx = q('.nx') as HTMLButtonElement;
@@ -227,7 +226,7 @@ export class EndlessUI {
     h.classList.toggle('rage', rage > 0);
     ps(h, c);
     const ev = c.eventNow ?? c.eventNext;
-    q('.ev').textContent = ev ? `${ev.icon} ${ev.name}${c.eventNow ? '' : ' (đợt sau)'}` : '';
+    q('.ev').textContent = ev ? `${ev.icon} ${ev.name}${c.eventNow ? '' : ' (màn sau)'}` : '';
     q('.ev').title = ev?.desc ?? '';
     const ids = Object.entries(c.run.stacks).filter(([, n]) => n > 0);
     q('.bls').innerHTML = ids.slice(0, 16).map(([id, n]) => `<span class="${BLESSING_MAP[id]?.rarity}" title="${esc(`${BLESSING_MAP[id]?.name}${n > 1 ? ` ×${n}` : ''}: ${BLESSING_MAP[id]?.desc}`)}">${BLESSING_MAP[id]?.icon}${n > 1 ? `<sub>${n}</sub>` : ''}</span>`).join('') + (ids.length > 16 ? `<span>+${ids.length - 16}</span>` : '');
@@ -260,7 +259,7 @@ export class EndlessUI {
 
   private ctxLine() {
     const c = this.ctl!;
-    return `<div class="en-ctx muted small">Đã qua ${c.run.stats.waves} đợt · đợt kế: ${esc(c.themeText())}${c.eventNext ? ` · biến cố: ${esc(c.eventNext.name)}` : ''}</div>`;
+    return `<div class="en-ctx muted small">Đã qua ${c.run.stats.waves} màn · màn kế: ${esc(c.themeText())}${c.eventNext ? ` · biến cố: ${esc(c.eventNext.name)}` : ''}</div>`;
   }
 
   private blessingCard(b: BlessingDef, stacks: number, i: number) {
@@ -386,7 +385,7 @@ function ps(h: HTMLElement, c: EndlessController) {
     el.classList.toggle('down', p.down);
     el.classList.toggle('prot', p.protectIn > 0);
     el.classList.toggle('lock', p.locked);
-    el.querySelector('em')!.textContent = `${i === 0 ? 'Cổng T' : 'Cổng P'}${p.down ? ` ⟳${Math.ceil(p.respawnIn)}s` : p.protectIn > 0 ? ' 🛡' : p.locked ? ' 🔒' : ''}${p.queued ? ` ·${p.queued}` : ''}`;
+    el.querySelector('em')!.textContent = `${['Đền T', 'Đền P', 'Đền chính'][i]}${p.down ? ' ✕' : ''}`;
   });
 }
 

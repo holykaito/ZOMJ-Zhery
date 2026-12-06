@@ -7,7 +7,7 @@
 #en-hud .left, #en-hud .tm, #en-hud .bs { color: var(--muted); font-family: var(--fnum); }
 #en-hud .nx { margin-left: auto; pointer-events: auto; background: linear-gradient(180deg, var(--red-l), var(--red-d)); color: var(--text); border: 1px solid var(--ink); border-radius: 6px; padding: 2px 8px; font-weight: 700; font-size: 12px; }
 #en-hud .l2 { margin-top: 2px; }
-#en-hud .pt { position: relative; width: 84px; height: 14px; background: #1a0e0c; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; flex: none; }
+#en-hud .pt { position: relative; width: 70px; height: 14px; background: #1a0e0c; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; flex: none; }
 #en-hud .pt i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #a678ff, #5a35b8); }
 #en-hud .pt em { position: absolute; inset: 0; font-style: normal; font-size: 10px; text-align: center; line-height: 13px; text-shadow: 0 1px 0 #000; }
 #en-hud .pt.down i { background: #444; }
