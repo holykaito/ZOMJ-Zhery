@@ -657,6 +657,7 @@ export class EndlessController {
   private tick(w: World, dt: number) {
     if (this.phase === 'WAVE_ACTIVE') this.run.battleTime += dt;
     if (this.phase === 'WAVE_ACTIVE' || this.phase === 'INTERMISSION') this.vanFire(dt);
+    if (this.retreatT > 0 && this.phase !== 'WAVE_ACTIVE') { this.retreatT -= dt; if (this.retreatT <= 0) this.retreat(); }
     switch (this.phase) {
       case 'PREPARATION':
       case 'INTERMISSION':
@@ -733,6 +734,7 @@ export class EndlessController {
       }
     }
     this.bosses.update(dt);
+    this.capPlayer();
     // crowd-control time on enemies (stat)
     let cc = 0;
     for (const u of w.units) if (u.alive && u.side === 1 && u.kind === 'shikigami' && (u.stunned || u.rooted || u.asleep)) cc += dt;
@@ -771,6 +773,7 @@ export class EndlessController {
     const king = w.towers(0).find((t) => t.isKing);
     r.clearKingHp = king ? king.hp / king.maxHp : 0;
     this.restorePortals();
+    this.retreatT = ENDLESS.retreatSecs;
     this.note(`Hoàn thành đợt ${n}!`, true);
     this.fire('onWaveCompleted', { n, time: r.clearTime });
     r.steps = [];
@@ -789,6 +792,27 @@ export class EndlessController {
     this.snapshotInto(r);
     r.waveOpened = false;
     this.nextStep();
+  }
+
+  private retreatT = 0;
+  /** silent removal: no death effects, no kill credit */
+  private leave(u: Unit) { u.hp = 0; u.alive = false; }
+  /** the oldest Shikigami / Đại Linh leave when over the cap */
+  private capPlayer() {
+    const mine = this.world.units.filter((u) => u.alive && u.side === 0 && (u.kind === 'shikigami' || u.kind === 'totem') && !u.free);
+    for (const [kind, cap] of [['shikigami', ENDLESS.playerCap], ['totem', ENDLESS.playerTotemCap]] as const) {
+      const l = mine.filter((u) => u.kind === kind);
+      for (let i = 0; i < l.length - cap; i++) this.leave(l[i]);
+    }
+  }
+  /** after a cleared wave: the field is cleaned (awakened cards may stay) */
+  private retreat() {
+    let keep = ENDLESS.keepAwakened;
+    for (const u of this.world.units) {
+      if (!u.alive || u.side !== 0 || (u.kind !== 'shikigami' && u.kind !== 'totem')) continue;
+      if (keep > 0 && (this.run.awake[u.srcCard || u.cardId] ?? 0) > 0) { keep--; continue; }
+      this.leave(u);
+    }
   }
 
   private restorePortals() {
