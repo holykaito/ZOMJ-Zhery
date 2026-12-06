@@ -38,6 +38,8 @@ export const SEC_ICON: Record<string, string> = {
   lock: I(`<path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="#22120f" stroke-width="2.6"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10" fill="none" stroke="#e1b486" stroke-width="1.3"/><rect x="5.5" y="10" width="13" height="10" rx="2" fill="#e1b486" ${S}/><circle cx="12" cy="14.3" r="1.4" fill="#331d1d"/><path d="M12 15v2.4" stroke="#331d1d" stroke-width="1.4"/>`),
 };
 Object.assign(SEC_ICON, {
+  // paper lantern with a purple portal glow (Vô Tận Dạ Hành)
+  endless: I(`<rect x="9.5" y="2.5" width="5" height="2.2" fill="#331d1d" ${S}/><ellipse cx="12" cy="12" rx="7" ry="7.6" fill="#8d5bd6" ${S}/><path d="M6.2 9.4h11.6M5.2 12h13.6M6.2 14.6h11.6" stroke="#22120f" stroke-width="1" fill="none"/><circle cx="12" cy="12" r="3" fill="#f2d1b5" ${S}/><rect x="9.5" y="19.4" width="5" height="2.2" fill="#331d1d" ${S}/>`),
   guide: I(`<path d="M5 3.5h11a2 2 0 0 1 2 2V19H7.5A2.5 2.5 0 0 0 5 21.5z" fill="#f2d1b5" ${S}/><path d="M5 21.5A2.5 2.5 0 0 1 7.5 19H18v2.5H7.5" fill="#8d7051" ${S}/><path d="M8.5 7.5h6M8.5 10.5h6" stroke="#8d7051" stroke-width="1.3" stroke-linecap="round"/><circle cx="15.5" cy="15" r="2.6" fill="#9f3434" ${S}/><path d="M15.5 13.8v1.4M15.5 16.2v.1" stroke="#f2d1b5" stroke-width="1.1" stroke-linecap="round"/>`),
   admin: I(`<path d="M12 2.8l8 3v6c0 5-3.4 8.4-8 9.9-4.6-1.5-8-4.9-8-9.9v-6z" fill="#9f3434" ${S}/><path d="M12 5.6l5.4 2v4.2c0 3.5-2.3 5.9-5.4 7-3.1-1.1-5.4-3.5-5.4-7V7.6z" fill="#e1b486" ${S}/><circle cx="12" cy="10.5" r="2" fill="#331d1d"/><path d="M12 12.5v3.2" stroke="#331d1d" stroke-width="1.8" stroke-linecap="round"/>`),
   // straw training dummy with a target (practice)

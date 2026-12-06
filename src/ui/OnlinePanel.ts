@@ -5,6 +5,8 @@ import { cardArtUrl } from './cardArt';
 import * as cloud from '../core/cloud';
 import * as on from '../core/online';
 import { load } from '../core/storage';
+import * as en from '../endless/store';
+import { BLESSING_MAP } from '../endless/blessings';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const nm = (id: string) => { try { return getCard(id).name; } catch { return id; } };
@@ -16,11 +18,17 @@ const thumb = (id: string, extra = '') => `<span class="ct r-${rar(id)}" data-ti
 const RANKS: { k: on.RankKind; label: string; unit: string }[] = [
   { k: 'level', label: 'Cấp độ', unit: 'EXP' }, { k: 'barrier', label: 'Kết giới', unit: 'điểm' }, { k: 'wins', label: 'Chiến thắng', unit: 'trận' },
   { k: 'cards', label: 'Sưu tầm', unit: 'thẻ' }, { k: 'pvp', label: 'PvP', unit: 'điểm' },
+  { k: 'ew' as on.RankKind, label: 'Vô Tận tuần', unit: 'đợt' }, { k: 'ea' as on.RankKind, label: 'Vô Tận kỷ lục', unit: 'đợt' },
 ];
+const isEn = (k: string) => k === 'ew' || k === 'ea';
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class OnlinePanel {
   private kind: on.RankKind = 'level';
   private board: on.RankRow[] | null = null;
+  private eboard: en.BoardRow[] | null = null;
+  private edetail: en.BoardRow | null = null;
+  private claimMsg = '';
   private who: { loading: boolean; p: on.PlayerCard | null } | null = null;
   private tab: 'give' | 'ask' = 'give';
   private asks: on.OpenAsk[] | null = null;
@@ -36,23 +44,41 @@ export class OnlinePanel {
   private guard(): string { return cloud.isUser() ? '' : '<div class="panel center muted">Cần đăng nhập tài khoản để dùng tính năng này.</div>'; }
 
   // ------------------------------------------------------------------ Xếp hạng
-  openRank() { this.board = null; this.err = false; this.who = null; void this.loadBoard(); }
+  openRank() { this.board = null; this.eboard = null; this.err = false; this.who = null; this.edetail = null; void this.loadBoard(); if (cloud.isUser()) void en.claimWeekly().then((r) => { if (r) { this.claimMsg = `Thưởng Vô Tận tuần trước: hạng ${r.rank} – đã nhận 1 rương ${r.chest}${r.title ? ' và danh hiệu tuần' : ''}.`; this.redraw(); } }); }
   private async loadBoard() {
     if (!cloud.isUser()) return;
-    try { await on.pushRank(true); this.board = await on.fetchBoard(this.kind); this.err = false; } catch { this.board = []; this.err = true; }
+    try {
+      if (isEn(this.kind)) { this.eboard = await en.fetchBoard(this.kind === 'ew' ? 'week' : 'all'); this.err = false; }
+      else { await on.pushRank(true); this.board = await on.fetchBoard(this.kind); this.err = false; }
+    } catch { if (isEn(this.kind)) this.eboard = []; else this.board = []; this.err = true; }
     this.redraw();
   }
   renderRank(header: string) {
     const me = cloud.myUid();
     const cur = RANKS.find((r) => r.k === this.kind)!;
     const rows = this.board;
-    const list = !cloud.isUser() ? this.guard() : rows === null ? '<div class="panel center muted">Đang tải…</div>'
+    const erows = this.eboard;
+    const list = isEn(this.kind) ? (!cloud.isUser() ? this.guard() : erows === null ? '<div class="panel center muted">Đang tải…</div>' : this.err ? '<div class="panel center muted">Chưa tải được bảng Vô Tận (đã chạy phase14-endless.sql chưa?).</div>' : !erows.length ? '<div class="panel center muted">Chưa có ai trên bảng.</div>'
+      : `<div class="panel rk-list">${erows.map((r) => `<button class="rk-row ${r.user_id === me ? 'me' : ''}" data-action="rk-en" data-v="${r.user_id}"><b class="num rk-no">#${r.rank}</b>${avatarHtml(r.avatar, r.name, 'sm')}<span class="rk-nm">${esc(r.name)}<i class="muted small">${r.bosses} Boss · ${mmss(r.time)} · ${new Date(r.at).toLocaleDateString('vi-VN')}</i></span><b class="num rk-val">${r.waves} <small>đợt</small></b></button>`).join('')}</div>`)
+      : !cloud.isUser() ? this.guard() : rows === null ? '<div class="panel center muted">Đang tải…</div>'
       : this.err ? '<div class="panel center muted">Chưa tải được bảng xếp hạng (đã chạy phase4-social.sql chưa?).</div>'
       : !rows.length ? '<div class="panel center muted">Chưa có ai trên bảng.</div>'
       : `<div class="panel rk-list">${rows.map((r, i) => `${i && r.rank - rows[i - 1].rank > 1 ? '<div class="muted small center">…</div>' : ''}<button class="rk-row ${r.user_id === me ? 'me' : ''}" data-action="rk-who" data-v="${r.user_id}">
           <b class="num rk-no">#${r.rank}</b>${avatarHtml(r.avatar, r.name, 'sm')}<span class="rk-nm">${esc(r.name)}<i class="muted small">Cấp ${r.level}</i></span><b class="num rk-val">${r.val} <small>${this.kind === 'cards' ? 'loại' : cur.unit}</small>${this.kind === 'cards' ? `<small class="rk-sub">${r.extra ?? 0} thẻ</small>` : ''}</b></button>`).join('')}</div>`;
     return `<div class="screen">${header}<div class="scroll pad profile">
-      <div class="seg rk-tabs">${RANKS.map((r) => `<button class="${r.k === this.kind ? 'on' : ''}" data-action="rk-tab" data-v="${r.k}">${r.label}</button>`).join('')}</div>${list}</div>${this.whoModal()}</div>`;
+      <div class="seg rk-tabs">${RANKS.map((r) => `<button class="${r.k === this.kind ? 'on' : ''}" data-action="rk-tab" data-v="${r.k}">${r.label}</button>`).join('')}</div>${this.claimMsg ? `<div class="panel center">${esc(this.claimMsg)}</div>` : ''}${list}</div>${this.whoModal()}${this.enModal()}</div>`;
+  }
+  private enModal() {
+    const r = this.edetail;
+    if (!r) return '';
+    const row = (ids: string[]) => `<div class="ct-row">${ids.map((id) => thumb(id)).join('')}</div>`;
+    const bl = Object.entries(r.blessings ?? {}).filter(([, n]) => n > 0).map(([id, n]) => `${BLESSING_MAP[id]?.icon ?? ''} ${esc(BLESSING_MAP[id]?.name ?? id)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') || '—';
+    const aw = Object.entries(r.awake ?? {}).filter(([, n]) => n > 0).map(([id, n]) => `✨${esc(nm(id))}${n > 1 ? ` ×${n}` : ''}`).join(' · ') || '—';
+    const hist = (Array.isArray(r.history) ? r.history as { wave: number; before: string[]; after: string[]; replaced: number }[] : []).map((h) => `<div class="small">Sau đợt ${h.wave}: thay ${h.replaced} thẻ${h.replaced ? ` (${h.before.filter((x) => !h.after.includes(x)).map(nm).join(', ')} → ${h.after.filter((x) => !h.before.includes(x)).map(nm).join(', ')})` : ''}</div>`).join('') || '<div class="muted small">Không đổi thẻ.</div>';
+    return `<div class="modal enter" data-action="rk-close"><div class="sheet who" data-stop="1"><div class="who-head">${avatarHtml(r.avatar, r.name, 'lg')}<div><b class="ttl">${esc(r.name)}</b><div class="muted">${r.waves} đợt · ${r.bosses} Boss · ${mmss(r.time)} · ${new Date(r.at).toLocaleDateString('vi-VN')}</div></div></div>
+      <div class="who-sec"><b>Bộ bài khởi đầu</b>${row(r.deck_start ?? [])}</div><div class="who-sec"><b>Bộ bài cuối lượt</b>${row(r.deck_end ?? [])}</div>
+      <div class="who-sec"><b>Thay đổi bộ bài</b>${hist}</div><div class="who-sec"><b>Phúc Linh</b><div class="small">${bl}</div></div><div class="who-sec"><b>Thẻ Thức Tỉnh</b><div class="small">${aw}</div></div>
+      <button class="btn sm" data-action="rk-close"><span>Đóng</span></button></div></div>`;
   }
   private whoModal() {
     if (!this.who) return '';
@@ -81,8 +107,9 @@ export class OnlinePanel {
 
   async handle(a: string, el: HTMLElement) {
     const v = el.dataset.v ?? '';
-    if (a === 'rk-tab') { this.kind = v as on.RankKind; this.board = null; void this.loadBoard(); this.redraw(); return; }
-    if (a === 'rk-close') { this.who = null; this.redraw(); return; }
+    if (a === 'rk-tab') { this.kind = v as on.RankKind; this.board = null; this.eboard = null; void this.loadBoard(); this.redraw(); return; }
+    if (a === 'rk-close') { this.who = null; this.edetail = null; this.redraw(); return; }
+    if (a === 'rk-en') { this.edetail = this.eboard?.find((x) => x.user_id === v) ?? null; this.redraw(); return; }
     if (a === 'rk-who') {
       this.who = { loading: true, p: null }; this.redraw();
       try { this.who.p = await on.fetchPlayer(v); } catch { /* ignore */ }

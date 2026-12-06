@@ -5,6 +5,10 @@ import { dist } from '../core/math';
 import { activeForest } from './Forest';
 import { TOWERS, ARENA } from '../data/config';
 
+/** Vô Tận hook: lets a blessing widen who a unit may attack (Trảm Vương). */
+let extraTarget: ((u: Unit, t: Unit) => boolean) | null = null;
+export const setExtraTarget = (f: ((u: Unit, t: Unit) => boolean) | null) => { extraTarget = f; };
+
 /**
  * Reach distance from attacker `a` to target `b`. Shrines use a smaller hit circle than their body
  * (collision) circle, so attackers must come close to the building to hit it.
@@ -27,7 +31,7 @@ export function canTarget(u: Unit, t: Unit, locked = false): boolean {
   const sees = u.detect && u.silenced <= 0;
   if (t.invisible && !sees && t.exposed <= 0) return false;
   if (t.burrowed && !sees) return false;
-  if (!u.stats.targets.includes(t.kind)) return false;
+  if (!u.stats.targets.includes(t.kind) && !(extraTarget && extraTarget(u, t))) return false;
   if (u.kind === 'totem' && t.kind === 'tower') return false; // Đại Linh never hit shrines (they may fight shikigami and other Đại Linh)
   if (t.kind === 'shikigami' && !u.stats.targetLayers.includes(t.layer)) return false;
   const forest = activeForest();

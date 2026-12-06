@@ -257,7 +257,7 @@ function spawnBoss(w: World, b: NonNullable<StageModRules['boss']>) {
   w.emit({ type: 'fx', fx: 'explode', x: u.x, y: u.y, r: 3, side: 1, color: 0xff3b3b });
 }
 
-function wave(w: World, lane: number) {
+export function tideWave(w: World, lane: number) {
   const x0 = LANE_X[lane];
   const hit = new Set<number>();
   w.emit({ type: 'fx', fx: 'tide', x: x0, y: 6, r: 3, side: 1 });
@@ -385,7 +385,7 @@ export function modsUpdate(w: World, dt: number) {
           if (bt('b_wave', 11, 6)) {
             const lane = w.rng.next() < 0.5 ? 0 : 1;
             note(w, lane === 0 ? 'Sóng nước dâng ở đường trái!' : 'Sóng nước dâng ở đường phải!');
-            wave(w, lane);
+            tideWave(w, lane);
           }
           break;
         case 'tuu': {
