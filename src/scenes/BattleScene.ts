@@ -723,13 +723,18 @@ export class BattleScene extends Phaser.Scene {
         case 'death': {
           const v = this.views.get(e.id);
           if (v) {
-            if (v.unit.kind === 'tower' && v.img) {
+            if (e.gone) {
+              v.anim?.destroy();
+              v.img?.destroy();
+            } else if (v.unit.kind === 'tower' && v.img) {
               // the hit flash is a white tint-fill; the view is dropped now so nothing would clear it (white ruin)
               v.img.clearTint().setAlpha(1);
               v.img.setTexture(`tower_${rel(v.unit.side)}_${v.unit.isKing ? 'king' : 'guard'}_broken`);
               for (const l of this.hpLabels.values()) l.destroy();
               this.hpLabels.clear();
               this.cameras.main.shake(250, 0.006);
+              // Vô Tận: the enemy's ruins clear away before the next stage's shrines appear
+              if (this.cfg.endless && v.unit.side === 1) { const im = v.img; this.time.delayedCall(1500, () => im.destroy()); }
             } else {
               v.anim?.destroy();
               v.img?.destroy();
@@ -738,7 +743,7 @@ export class BattleScene extends Phaser.Scene {
             this.stackLabels.get(e.id)?.destroy();
             this.stackLabels.delete(e.id);
           }
-          this.fx.handle(e);
+          if (!e.gone) this.fx.handle(e);
           break;
         }
         case 'card': {

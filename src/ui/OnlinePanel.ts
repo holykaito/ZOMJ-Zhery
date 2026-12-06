@@ -18,7 +18,7 @@ const thumb = (id: string, extra = '') => `<span class="ct r-${rar(id)}" data-ti
 const RANKS: { k: on.RankKind; label: string; unit: string }[] = [
   { k: 'level', label: 'Cấp độ', unit: 'EXP' }, { k: 'barrier', label: 'Kết giới', unit: 'điểm' }, { k: 'wins', label: 'Chiến thắng', unit: 'trận' },
   { k: 'cards', label: 'Sưu tầm', unit: 'thẻ' }, { k: 'pvp', label: 'PvP', unit: 'điểm' },
-  { k: 'ew' as on.RankKind, label: 'Vô Tận tuần', unit: 'đợt' }, { k: 'ea' as on.RankKind, label: 'Vô Tận kỷ lục', unit: 'đợt' },
+  { k: 'ew' as on.RankKind, label: 'Vô Tận tuần', unit: 'màn' }, { k: 'ea' as on.RankKind, label: 'Vô Tận kỷ lục', unit: 'màn' },
 ];
 const isEn = (k: string) => k === 'ew' || k === 'ea';
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -59,7 +59,7 @@ export class OnlinePanel {
     const rows = this.board;
     const erows = this.eboard;
     const list = isEn(this.kind) ? (!cloud.isUser() ? this.guard() : erows === null ? '<div class="panel center muted">Đang tải…</div>' : this.err ? '<div class="panel center muted">Chưa tải được bảng Vô Tận (đã chạy phase14-endless.sql chưa?).</div>' : !erows.length ? '<div class="panel center muted">Chưa có ai trên bảng.</div>'
-      : `<div class="panel rk-list">${erows.map((r) => `<button class="rk-row ${r.user_id === me ? 'me' : ''}" data-action="rk-en" data-v="${r.user_id}"><b class="num rk-no">#${r.rank}</b>${avatarHtml(r.avatar, r.name, 'sm')}<span class="rk-nm">${esc(r.name)}<i class="muted small">${r.bosses} Boss · ${mmss(r.time)} · ${new Date(r.at).toLocaleDateString('vi-VN')}</i></span><b class="num rk-val">${r.waves} <small>đợt</small></b></button>`).join('')}</div>`)
+      : `<div class="panel rk-list">${erows.map((r) => `<button class="rk-row ${r.user_id === me ? 'me' : ''}" data-action="rk-en" data-v="${r.user_id}"><b class="num rk-no">#${r.rank}</b>${avatarHtml(r.avatar, r.name, 'sm')}<span class="rk-nm">${esc(r.name)}<i class="muted small">${r.bosses} Boss · ${mmss(r.time)} · ${new Date(r.at).toLocaleDateString('vi-VN')}</i></span><b class="num rk-val">${r.waves} <small>màn</small></b></button>`).join('')}</div>`)
       : !cloud.isUser() ? this.guard() : rows === null ? '<div class="panel center muted">Đang tải…</div>'
       : this.err ? '<div class="panel center muted">Chưa tải được bảng xếp hạng (đã chạy phase4-social.sql chưa?).</div>'
       : !rows.length ? '<div class="panel center muted">Chưa có ai trên bảng.</div>'
@@ -74,8 +74,8 @@ export class OnlinePanel {
     const row = (ids: string[]) => `<div class="ct-row">${ids.map((id) => thumb(id)).join('')}</div>`;
     const bl = Object.entries(r.blessings ?? {}).filter(([, n]) => n > 0).map(([id, n]) => `${BLESSING_MAP[id]?.icon ?? ''} ${esc(BLESSING_MAP[id]?.name ?? id)}${n > 1 ? ` ×${n}` : ''}`).join(' · ') || '—';
     const aw = Object.entries(r.awake ?? {}).filter(([, n]) => n > 0).map(([id, n]) => `✨${esc(nm(id))}${n > 1 ? ` ×${n}` : ''}`).join(' · ') || '—';
-    const hist = (Array.isArray(r.history) ? r.history as { wave: number; before: string[]; after: string[]; replaced: number }[] : []).map((h) => `<div class="small">Sau đợt ${h.wave}: thay ${h.replaced} thẻ${h.replaced ? ` (${h.before.filter((x) => !h.after.includes(x)).map(nm).join(', ')} → ${h.after.filter((x) => !h.before.includes(x)).map(nm).join(', ')})` : ''}</div>`).join('') || '<div class="muted small">Không đổi thẻ.</div>';
-    return `<div class="modal enter" data-action="rk-close"><div class="sheet who" data-stop="1"><div class="who-head">${avatarHtml(r.avatar, r.name, 'lg')}<div><b class="ttl">${esc(r.name)}</b><div class="muted">${r.waves} đợt · ${r.bosses} Boss · ${mmss(r.time)} · ${new Date(r.at).toLocaleDateString('vi-VN')}</div></div></div>
+    const hist = (Array.isArray(r.history) ? r.history as { wave: number; before: string[]; after: string[]; replaced: number }[] : []).map((h) => `<div class="small">Sau màn ${h.wave}: thay ${h.replaced} thẻ${h.replaced ? ` (${h.before.filter((x) => !h.after.includes(x)).map(nm).join(', ')} → ${h.after.filter((x) => !h.before.includes(x)).map(nm).join(', ')})` : ''}</div>`).join('') || '<div class="muted small">Không đổi thẻ.</div>';
+    return `<div class="modal enter" data-action="rk-close"><div class="sheet who" data-stop="1"><div class="who-head">${avatarHtml(r.avatar, r.name, 'lg')}<div><b class="ttl">${esc(r.name)}</b><div class="muted">${r.waves} màn · ${r.bosses} Boss · ${mmss(r.time)} · ${new Date(r.at).toLocaleDateString('vi-VN')}</div></div></div>
       <div class="who-sec"><b>Bộ bài khởi đầu</b>${row(r.deck_start ?? [])}</div><div class="who-sec"><b>Bộ bài cuối lượt</b>${row(r.deck_end ?? [])}</div>
       <div class="who-sec"><b>Thay đổi bộ bài</b>${hist}</div><div class="who-sec"><b>Phúc Linh</b><div class="small">${bl}</div></div><div class="who-sec"><b>Thẻ Thức Tỉnh</b><div class="small">${aw}</div></div>
       <button class="btn sm" data-action="rk-close"><span>Đóng</span></button></div></div>`;

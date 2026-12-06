@@ -7,6 +7,10 @@ import type { CardDef } from '../data/types';
 export interface WorldExt {
   /** every frame, after the stage mods */
   update?(w: World, dt: number): void;
+  /** false = the side may not play cards right now (Vô Tận rest time) */
+  canPlay?(w: World, side: 0 | 1): boolean;
+  /** a tower fell: true = swallow it (no match end), the mode handles it */
+  towerDown?(w: World, t: Unit): boolean;
   /** extra per-unit multipliers, applied every frame in updateStatuses */
   unitMul?(w: World, u: Unit): { move: number; atkSpd: number; dmg: number; taken: number } | null;
   /** damage multiplier stage: returns the new raw amount */

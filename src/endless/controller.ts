@@ -5,6 +5,8 @@ import { World } from '../combat/World';
 import type { WorldExt } from '../combat/ext';
 import { setExtraTarget } from '../combat/Targeting';
 import { Unit } from '../entities/Unit';
+import { AIController } from '../ai/AIController';
+import { DeckCycle } from '../cards/Deck';
 import { ARENA, MATCH, TOWERS, TOWER_LAYOUT } from '../data/config';
 import { CARDS, CARD_MAP, getCard } from '../data/cards';
 import type { CardDef } from '../data/types';
@@ -16,7 +18,7 @@ import { BossSystem, type Host } from './bosses';
 import { BLESSING_MAP, rollBlessings, rollLegend, type BlessCtx, type BlessingDef } from './blessings';
 import { ENDLESS, atkMul, hpMul, isBossWave, portalHpMul } from './config';
 import { EVENTS, EVENT_MAP } from './events';
-import { generateWave, themeNames, bossFor, type SpawnEntry, type WaveConfig } from './waves';
+import { generateWave, poolFor, themeNames, bossFor, type SpawnEntry, type WaveConfig } from './waves';
 
 export type PhaseName =
   | 'INITIALIZING' | 'PREPARATION' | 'WAVE_ACTIVE' | 'WAVE_CLEARED' | 'BLESSING_SELECTION' | 'BOSS_REWARD_SELECTION'
@@ -122,6 +124,9 @@ export class EndlessController {
   private prevPhase: PhaseName = 'PREPARATION';
   private rng!: Rng;
   private portals: PortalRt[] = [];
+  private enemyAi: AIController | null = null;
+  private kingDown = false;
+  private inSummon = false;
   private planIdx = 0;
   private aiSpawned = 0;
   private flags = { firstDeath: false, linhquan: false, linhthanh: false, phagioi: false, chanOther: 0 };
@@ -251,19 +256,20 @@ export class EndlessController {
     const guards = this.world.towers(0).filter((t) => !t.isKing).length;
     return { deck: this.run.deck.map((id) => getCard(id)), stacks: this.run.stacks, guardDown: guards < 2 };
   }
+  /** the enemy's three shrines for the HUD: left guard, right guard, main shrine */
   get portalState() {
-    return this.portals.map((p) => ({
-      lane: p.lane, hp: p.unit ? p.unit.hp / p.unit.maxHp : 0, down: !p.unit, respawnIn: p.unit ? 0 : Math.max(0, p.respawnAt - this.waveTime),
-      protectIn: Math.max(0, p.protectUntil - this.world.time), queued: p.queue.length, locked: this.phase === 'WAVE_ACTIVE' && this.waveTime >= ENDLESS.portal.lockAfter,
-    }));
+    const ts = this.enemyTowers;
+    const g = ts.filter((t) => !t.isKing).sort((a, b) => a.x - b.x);
+    const k = ts.find((t) => t.isKing);
+    return [g[0], g[1], k].map((t, i) => ({ lane: i, hp: t && t.alive ? t.hp / t.maxHp : 0, down: !t || !t.alive, respawnIn: 0, protectIn: 0, queued: 0, locked: false }));
   }
+  private get enemyTowers() { return this.world.units.filter((u) => u.side === 1 && u.kind === 'tower'); }
   get bossUnit() { return this.bosses.boss?.unit.alive ? this.bosses.boss.unit : null; }
   get bossName() { return this.bosses.boss?.def.name ?? ''; }
   get eventNow() { return this.run.event.cur ? EVENT_MAP[this.run.event.cur] : null; }
   get eventNext() { return this.run.event.next ? EVENT_MAP[this.run.event.next] : null; }
   get enemiesLeft() {
-    const queued = this.portals.reduce((s, p) => s + p.queue.length, 0) + Math.max(0, (this.waveCfg?.entries.length ?? 0) - this.planIdx);
-    return queued + this.liveAi().length;
+    return this.liveAi().length;
   }
   get planProgress() { return { done: this.aiSpawned, total: this.waveCfg?.entries.length ?? 0 }; }
   get countdown() { return this.phase === 'PREPARATION' || this.phase === 'INTERMISSION' ? Math.max(0, this.timer) : 0; }
@@ -274,13 +280,14 @@ export class EndlessController {
     if (this.phase !== 'WAVE_ACTIVE' || this.waveTime < R.after) return 1;
     return 1 + Math.min(R.max, R.step * (Math.floor((this.waveTime - R.after) / R.every) + 1));
   }
-  private portalOf(u: Unit) { return this.portals.find((p) => p.unit === u) ?? null; }
   private respawnSecs() { return Math.min(14, ENDLESS.portal.respawnSecs + this.val('doanmach')); }
 
   // ------------------------------------------------------------------ the World hooks
   private makeExt(): WorldExt {
     return {
       update: (w, dt) => this.tick(w, dt),
+      canPlay: (w, side) => side === 1 || this.phase === 'WAVE_ACTIVE',
+      towerDown: (w, t) => { if (t.side === 1 && t.isKing && this.phase === 'WAVE_ACTIVE') { this.kingDown = true; return true; } return false; },
       unitMul: (w, u) => this.unitMul(u),
       damageIn: (w, src, tgt, amount) => this.damageIn(src, tgt, amount),
       damageFinal: (w, src, tgt, dmg) => this.damageFinal(src, tgt, dmg),
@@ -289,7 +296,7 @@ export class EndlessController {
       onDeath: (w, t) => this.onDeath(t),
       onCard: (w, side, def, x, y, spawned) => this.onCard(side, def, x, y, spawned),
       costAdjust: (w, side, cardId, cost) => this.costAdjust(side, cardId, cost),
-      elixirMul: (w, side) => (side === 0 ? this.elixirMul() : 1),
+      elixirMul: (w, side) => (side === 0 ? this.elixirMul() : Math.min(ENDLESS.enemyElixirCap, ENDLESS.enemyElixirBase + ENDLESS.enemyElixirPerWave * (this.run.wave - 1))),
       maxElixir: (side) => (side === 0 ? Math.min(ENDLESS.maxElixirCap, MATCH.maxElixir + this.val('hoalinhan')) : MATCH.maxElixir),
       healMul: (w, t) => (t.side === 0 ? 1 + this.val('linhmoc') : 1),
       spellLevel: (w, side, def, level) => { if (side === 0) { this.spellCard = def.id; return level + this.spellBoost(def.id); } return level; },
@@ -346,9 +353,8 @@ export class EndlessController {
   }
 
   private damageIn(src: Unit | null, tgt: Unit, amount: number) {
-    if (tgt.cardId === 'portal') {
-      const p = this.portalOf(tgt);
-      if (this.phase !== 'WAVE_ACTIVE' || this.waveTime >= ENDLESS.portal.lockAfter || (p && this.world.time < p.protectUntil)) return 0;
+    if (tgt.side === 1 && tgt.kind === 'tower') {
+      if (this.phase !== 'WAVE_ACTIVE') return 0;
       if (!src || src.side === 0) amount *= 1 + this.val('phamon');
     } else if (tgt.side === 1 && (tgt.tier === 'struct' || tgt.kind === 'totem')) {
       if (!src || src.side === 0) amount *= 1 + this.val('phalinh');
@@ -381,6 +387,7 @@ export class EndlessController {
     if (u.kind === 'tower') return;
     if (this.ev === 'suongmu' && this.phase === 'WAVE_ACTIVE') { this.sightOrig.set(u, u.stats.sight); u.stats = { ...u.stats, sight: u.stats.sight * 0.8 }; }
     if (u.side === 1) {
+      if (!this.inSummon && this.waveCfg && this.phase === 'WAVE_ACTIVE') this.scaleEnemy(u, this.waveCfg.hpMul, this.waveCfg.atkMul);
       if (u.kind === 'totem' && this.ev === 'thanhtrihd') this.scaleHp(u, 1.15);
       return;
     }
@@ -439,7 +446,7 @@ export class EndlessController {
       if (t.kind === 'shikigami' && !t.clone) this.stat('lost');
       return;
     }
-    if (t.cardId === 'portal') { this.portalDown(t); return; }
+    if (t.kind === 'tower') { if (!t.isKing) this.portalDown(t); return; }
     const killer = t.lastDamagedBy && t.lastDamagedBy.side === 0 ? t.lastDamagedBy : null;
     if (t.tier === 'struct') {
       const destroyed = t.lifetime > 0.05;
@@ -546,35 +553,24 @@ export class EndlessController {
     const g = TOWER_LAYOUT.guards[lane];
     return { x: g.x, y: ARENA.height - g.y };
   }
-  private portalHp(n: number) {
-    const base = TOWERS.guard.hp * levelMul(this.run.towerLv) * ENDLESS.portal.hpFrac * portalHpMul(n);
-    return Math.round(base * (this.ev === 'quymonthinhno' ? 1.3 : this.ev === 'linhmonsy' ? 0.75 : 1));
-  }
-  private ensurePortals(initial = false) {
-    const n = this.run.wave;
-    for (const p of this.portals) {
-      const hp = this.portalHp(n);
-      if (p.unit && p.unit.alive) {
-        p.unit.stats = { ...p.unit.stats, hp }; p.unit.maxHp = hp; p.unit.hp = hp; p.unit.shield = 0;
-      } else {
-        const pos = this.portalPos(p.lane);
-        p.unit = this.world.addTower(1, pos.x, pos.y, false, this.run.towerLv, { portal: true, hp });
-      }
-      p.queue = initial ? [] : p.queue;
-      p.protectUntil = 0;
-    }
+  /** the enemy's three shrines for stage n: scaled HP, a little stronger every 5 stages */
+  private ensurePortals(_initial = false) {
+    const w = this.world, n = this.run.wave;
+    for (const u of w.units) if (u.side === 1 && u.kind === 'tower' && u.alive) this.leave(u);
+    w.units = w.units.filter((u) => u.alive);
+    const lv = this.run.towerLv + Math.floor((n - 1) / 5);
+    const m = ENDLESS.towerHpBase + ENDLESS.towerHpPerWave * (n - 1);
+    for (const g of TOWER_LAYOUT.guards) w.addTower(1, g.x, ARENA.height - g.y, false, lv, { hpMul: m });
+    const k = TOWER_LAYOUT.king;
+    w.addTower(1, k.x, ARENA.height - k.y, true, lv, { hpMul: m });
+    this.kingDown = false;
   }
   private portalDown(u: Unit) {
-    const p = this.portalOf(u);
-    if (!p) return;
-    p.unit = null;
-    p.downSince = this.waveTime;
-    p.respawnAt = this.waveTime + this.respawnSecs();
     this.stat('portalsDown');
-    this.note(`Cổng Quỷ Môn ${p.lane === 0 ? 'trái' : 'phải'} bị phá hủy! Tái tạo sau ${Math.round(this.respawnSecs())}s`);
-    this.fire('onPortalDestroyed', p.lane);
+    this.note(`Đền phụ địch bị phá hủy!`);
+    this.fire('onPortalDestroyed', u.x < ARENA.width / 2 ? 0 : 1);
     const killer = u.lastDamagedBy && u.lastDamagedBy.side === 0 ? u.lastDamagedBy : null;
-    if (killer && killer.kind === 'shikigami' && this.stk('chandong') && p.chan < 1) { p.chan++; this.chanBurst(killer, u, this.stk('chandong')); }
+    if (killer && killer.kind === 'shikigami' && this.stk('chandong') && this.flags.chanOther < 1) { this.flags.chanOther++; this.chanBurst(killer, u, this.stk('chandong')); }
     if (this.stk('phagioi') && !this.flags.phagioi) {
       this.flags.phagioi = true;
       this.world.addElixir(0, 2);
@@ -582,15 +578,6 @@ export class EndlessController {
       if (king) king.hp = Math.min(king.maxHp, king.hp + king.maxHp * 0.03);
       this.note('Phá Giới: +2 Quỷ Hỏa, hồi Đền Chính');
     }
-  }
-  private respawnPortal(p: PortalRt) {
-    const pos = this.portalPos(p.lane);
-    p.unit = this.world.addTower(1, pos.x, pos.y, false, this.run.towerLv, { portal: true, hp: this.portalHp(this.run.wave) });
-    p.protectUntil = this.world.time + ENDLESS.portal.protectSecs;
-    this.stat('portalDownSecs', this.waveTime - p.downSince);
-    this.world.emit({ type: 'fx', fx: 'reveal', x: pos.x, y: pos.y, side: 1, color: 0x9b6bff });
-    this.note(`Cổng Quỷ Môn ${p.lane === 0 ? 'trái' : 'phải'} tái tạo`);
-    this.fire('onPortalReactivated', p.lane);
   }
 
   // ------------------------------------------------------------------ summoning
@@ -600,7 +587,7 @@ export class EndlessController {
     const list = spawnList(def);
     const n = list.length;
     const out: Unit[] = [];
-    w.cardSpawn = true;
+    w.cardSpawn = true; this.inSummon = true;
     list.forEach((e, i) => {
       const a = (i / n) * Math.PI * 2;
       const r = n > 1 ? 0.55 + n * 0.08 : 0;
@@ -608,7 +595,7 @@ export class EndlessController {
       u.srcCard = def.id;
       out.push(u);
     });
-    w.cardSpawn = false;
+    w.cardSpawn = false; this.inSummon = false;
     return out.filter((u) => u.alive);
   }
   private scaleEnemy(u: Unit, hp: number, atk: number, size = 1) {
@@ -628,12 +615,12 @@ export class EndlessController {
     return us[0] ?? null;
   }
 
-  private dispatch(p: PortalRt, e: SpawnEntry) {
+  private dispatch(e: SpawnEntry) {
     const w = this.world, cfg = this.waveCfg!;
     const def = CARD_MAP[e.id] ? getCard(e.id) : getCard('xich');
-    const pos = this.portalPos(p.lane);
-    const jx = e.kind === 'totem' ? (p.lane === 0 ? 2.3 : -2.3) : (w.rng.next() - 0.5) * 2.4;
-    const us = this.summon(1, def, pos.x + jx, pos.y + (e.kind === 'totem' ? 3.2 : 2.2));
+    const pos = e.kind === 'boss' ? { x: TOWER_LAYOUT.king.x, y: ARENA.height - TOWER_LAYOUT.king.y } : this.portalPos(e.lane);
+    const jx = (w.rng.next() - 0.5) * 2.4;
+    const us = this.summon(1, def, pos.x + jx, pos.y + 3.2);
     for (const u of us) {
       if (e.kind === 'elite') {
         this.scaleEnemy(u, cfg.hpMul * ENDLESS.elite.hp, cfg.atkMul * ENDLESS.elite.atk, ENDLESS.elite.size);
@@ -686,15 +673,21 @@ export class EndlessController {
     for (const p of this.portals) p.chan = 0;
     const enemyLv = this.level;
     for (const c of CARDS) w.sides[1].levels[c.id] = enemyLv;
-    this.ensurePortals();
     const ev = this.ev;
     this.waveCfg = generateWave({ seed: r.seed, n, budgetMul: ev === 'bachquyxt' ? 1.2 : 1, lowCost: ev === 'bachquyxt', totemBias: ev === 'thanhtrihd' ? 0.12 : 0 });
     this.waveTime = 0; this.planIdx = 0; this.aiSpawned = 0;
+    // the enemy plays its own deck for this stage
+    const s1 = w.sides[1];
+    s1.deck = new DeckCycle(this.enemyDeck(this.waveCfg), w.rng);
+    s1.elixir = MATCH.startElixir;
+    this.enemyAi = new AIController(1, n >= 30 ? 'hard' : n >= 10 ? 'normal' : 'easy', () => w.rng.next());
+    this.kingDown = false;
     this.setPhase('WAVE_ACTIVE');
     r.waveOpened = true;
     this.persist();
     const cfg = this.waveCfg;
-    this.note(`Đợt ${n}: ${themeNames(cfg.themes)}`, true);
+    this.note(`Màn ${n}: ${themeNames(cfg.themes)}`, true);
+    for (const e of cfg.entries) if (e.kind === 'boss' || e.kind === 'elite') this.dispatch(e);
     if (ev) { const e = EVENT_MAP[ev]; this.note(`Biến cố – ${e.name}: ${e.desc}`); }
     if (ev === 'thienho' || this.stk('amduong')) {
       const f = (ev === 'thienho' ? 0.1 : 0) + (this.stk('amduong') ? BLESSING_MAP.amduong.val : 0);
@@ -703,6 +696,21 @@ export class EndlessController {
     if (ev === 'suongmu') for (const u of w.units) if (u.kind !== 'tower' && !this.sightOrig.has(u)) { this.sightOrig.set(u, u.stats.sight); u.stats = { ...u.stats, sight: u.stats.sight * 0.8 }; }
     if (this.stk('bachquy')) this.freeBachQuy();
     this.fire('onWaveStarted', { n, cfg });
+  }
+
+  /** the enemy's deck for a stage: the cards its theme(s) would summon, topped up from the pool */
+  private enemyDeck(cfg: WaveConfig): string[] {
+    const ids: string[] = [];
+    for (const e of cfg.entries) if ((e.kind === 'unit' || e.kind === 'totem') && !ids.includes(e.id)) ids.push(e.id);
+    const out = ids.slice(0, MATCH.deckSize);
+    const pool = poolFor(this.run.wave);
+    const more = [...pool.shiki, ...pool.totem.slice(0, 3)];
+    let guard = 0;
+    while (out.length < MATCH.deckSize && guard++ < 500) {
+      const c = more[Math.floor(this.world.rng.next() * more.length)];
+      if (c && !out.includes(c.id)) out.push(c.id);
+    }
+    return out;
   }
 
   /** legendary Bách Quỷ: a free shikigami (cost <= 3) from the deck at the start of every wave */
@@ -721,18 +729,7 @@ export class EndlessController {
   private tickWave(dt: number) {
     const w = this.world, cfg = this.waveCfg!;
     this.waveTime += dt;
-    // entries reach their portal's queue on schedule
-    while (this.planIdx < cfg.entries.length && cfg.entries[this.planIdx].t <= this.waveTime) {
-      const e = cfg.entries[this.planIdx++];
-      this.portals[e.lane].queue.push(e);
-    }
-    for (const p of this.portals) {
-      if (!p.unit && this.waveTime >= p.respawnAt) this.respawnPortal(p);
-      if (p.unit && p.queue.length && w.time >= p.nextSpawnAt && !this.rushBlocked(p.queue[0])) {
-        this.dispatch(p, p.queue.shift()!);
-        p.nextSpawnAt = w.time + ENDLESS.portal.spawnGap / cfg.portalSpeed;
-      }
-    }
+    if (this.enemyAi) this.enemyAi.update(w, dt);
     this.bosses.update(dt);
     this.capPlayer();
     // crowd-control time on enemies (stat)
@@ -757,10 +754,7 @@ export class EndlessController {
   }
 
   private checkClear() {
-    const cfg = this.waveCfg!;
-    if (this.planIdx < cfg.entries.length || this.portals.some((p) => p.queue.length)) return;
-    if (this.liveAi().length) return;
-    this.waveCleared();
+    if (this.kingDown) this.waveCleared();
   }
 
   // ------------------------------------------------------------------ wave end and choices
@@ -772,10 +766,10 @@ export class EndlessController {
     r.clearTime = r.battleTime;
     const king = w.towers(0).find((t) => t.isKing);
     r.clearKingHp = king ? king.hp / king.maxHp : 0;
-    this.restorePortals();
+    this.cleanEnemy();
     this.retreatT = ENDLESS.retreatSecs;
     this.retreatIds = new Set(w.units.filter((u) => u.alive && u.side === 0).map((u) => u.id));
-    this.note(`Hoàn thành đợt ${n}!`, true);
+    this.note(`Hoàn thành màn ${n}!`, true);
     this.fire('onWaveCompleted', { n, time: r.clearTime });
     r.steps = [];
     if (n % ENDLESS.blessingEvery === 0) r.steps.push('blessing');
@@ -785,7 +779,7 @@ export class EndlessController {
     r.event.cur = null;
     if (n % ENDLESS.eventEvery === 0 && this.rng.chance(ENDLESS.eventChance)) {
       r.event.next = this.rng.pick(EVENTS).id;
-      this.note(`Biến cố đợt sau: ${EVENT_MAP[r.event.next].name}`);
+      this.note(`Biến cố màn sau: ${EVENT_MAP[r.event.next].name}`);
     }
     // undo sight changes (Sương Mù)
     for (const u of w.units) { const s = this.sightOrig.get(u); if (s !== undefined) { u.stats = { ...u.stats, sight: s }; this.sightOrig.delete(u); } }
@@ -798,7 +792,7 @@ export class EndlessController {
   private retreatT = 0;
   private retreatIds = new Set<number>();
   /** silent removal: no death effects, no kill credit */
-  private leave(u: Unit) { u.hp = 0; u.alive = false; this.world.emit({ type: 'death', id: u.id, x: u.x, y: u.y, kind: u.kind, side: u.side, color: u.color, flying: u.flying }); }
+  private leave(u: Unit) { u.hp = 0; u.alive = false; this.world.emit({ type: 'death', id: u.id, x: u.x, y: u.y, kind: u.kind, side: u.side, color: u.color, flying: u.flying, gone: true }); }
   /** the oldest Shikigami / Đại Linh leave when over the cap */
   private capPlayer() {
     const mine = this.world.units.filter((u) => u.alive && u.side === 0 && (u.kind === 'shikigami' || u.kind === 'totem') && !u.free);
@@ -817,14 +811,12 @@ export class EndlessController {
     }
   }
 
-  private restorePortals() {
-    for (const p of this.portals) {
-      if (!p.unit) {
-        const pos = this.portalPos(p.lane);
-        p.unit = this.world.addTower(1, pos.x, pos.y, false, this.run.towerLv, { portal: true, hp: this.portalHp(this.run.wave) });
-        this.stat('portalDownSecs', this.waveTime - p.downSince);
-      }
-    }
+  /** the enemy's king fell: its army and shrines vanish (no death effects, no credit) */
+  private cleanEnemy() {
+    this.enemyAi = null;
+    for (const u of this.world.units) if (u.alive && u.side === 1 && u.tier !== 'boss') { /* boss may still be alive: it leaves too */ }
+    for (const u of this.world.units.slice()) if (u.alive && u.side === 1) this.leave(u);
+    this.world.units = this.world.units.filter((u) => u.alive);
   }
 
   private nextStep() {
@@ -872,12 +864,13 @@ export class EndlessController {
     this.snapshotInto(r);
     r.rng = this.rng.state;
     this.persist();
+    this.ensurePortals();
     const nx = this.run.wave;
     const cfg = generateWave({ seed: r.seed, n: nx });
-    this.note(`Đợt ${nx} sắp tới: ${themeNames(cfg.themes)}`);
+    this.note(`Màn ${nx} sắp tới: ${themeNames(cfg.themes)}`);
   }
 
-  /** the player taps "Đợt tiếp theo" */
+  /** the player taps "Màn tiếp theo" */
   skipIntermission() {
     if (this.phase === 'INTERMISSION' || this.phase === 'PREPARATION') this.timer = 0;
   }
