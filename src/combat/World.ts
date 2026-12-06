@@ -20,6 +20,7 @@ import { castSpell } from '../skills/Spells';
 import { updateForest } from './Forest';
 import { type StageModRules, modsInit, modsUpdate, modsOnKill, modsOnSpawn, modsTerrainMul, modsHealMul } from './StageMods';
 import { dcos, dsin, hyp } from '../core/dmath';
+import type { WorldExt } from './ext';
 
 export interface SideState {
   elixir: number;
@@ -72,6 +73,8 @@ export interface MatchRules {
   duration?: number;
   /** double quỷ hỏa when this many seconds remain (>= duration = whole match) */
   doubleElixirAt?: number;
+  /** Vô Tận: the AI side has no shrines of its own (the mode adds portals) */
+  noAiTowers?: boolean;
   /** everything below is handled by combat/StageMods.ts */
   mods?: StageModRules;
 }
@@ -97,6 +100,8 @@ export class World {
   private elixirTimer: [number, number] = [0, 0];
 
   readonly rules: MatchRules;
+  /** game-mode hooks (Vô Tận); null for every normal match */
+  ext: WorldExt | null = null;
 
   constructor(opts: { decks: [string[], string[]]; levels: [Record<string, number>, Record<string, number>]; seed?: number; rules?: MatchRules; towerLevels?: [number | undefined, number | undefined] }) {
     this.rng = new Rng(opts.seed ?? Date.now());
@@ -119,6 +124,7 @@ export class World {
       // Shrines level with their side's deck (average card level), so tower fights keep the same pace at any level.
       const deck = opts.decks[side];
       const lv = opts.towerLevels?.[side] ?? (deck.length ? Math.round(deck.reduce((s, id) => s + (opts.levels[side][id] ?? 1), 0) / deck.length) : 1);
+      if (side === 1 && this.rules.noAiTowers) continue;
       for (const g of TOWER_LAYOUT.guards) this.addTower(side, g.x, side === 0 ? g.y : ARENA.height - g.y, false, lv);
       const k = TOWER_LAYOUT.king;
       this.addTower(side, k.x, side === 0 ? k.y : ARENA.height - k.y, true, lv);
@@ -145,7 +151,8 @@ export class World {
   /** Current quỷ hỏa cost of a card for a side (Thám hiểm can shift it by ±1). */
   costOf(side: number, cardId: string) {
     const base = getCard(cardId).cost;
-    return Math.max(1, Math.min(10, base + (this.sides[side].costMod[cardId] ?? 0) + (this.taxPending[side] && this.elixirTax(1 - side) ? this.elixirTax(1 - side)!.add : 0)));
+    const c = Math.max(1, Math.min(10, base + (this.sides[side].costMod[cardId] ?? 0) + (this.taxPending[side] && this.elixirTax(1 - side) ? this.elixirTax(1 - side)!.add : 0)));
+    return this.ext?.costAdjust ? Math.max(1, Math.min(10, this.ext.costAdjust(this, side as 0 | 1, cardId, c))) : c;
   }
   /** Ngôn Linh on the field: the enemy's quỷ hỏa regenerates slower and every few cards the next one costs more. */
   taxPending = [false, false];
@@ -173,25 +180,27 @@ export class World {
     return this.sides[side].levels[cardId] ?? 1;
   }
 
-  private addTower(side: 0 | 1, x: number, y: number, king: boolean, level = 1) {
+  /** Vô Tận: `portal` makes a Cổng Quỷ Môn (a shrine that never attacks); `hp` overrides its health. */
+  addTower(side: 0 | 1, x: number, y: number, king: boolean, level = 1, o: { portal?: boolean; hp?: number } = {}): Unit {
     const t: TowerStats = king ? TOWERS.king : TOWERS.guard;
     const m = levelMul(level);
     const stats: UnitStats = {
-      hp: Math.round(t.hp * m * (this.rules.towerHpMul ?? 1) * (this.rules.mods?.towerHp?.[side] ?? 1)), damage: Math.round(t.damage * m), hitSpeed: t.hitSpeed, firstHitDelay: t.firstHitDelay, range: t.range,
+      hp: o.hp ?? Math.round(t.hp * m * (this.rules.towerHpMul ?? 1) * (this.rules.mods?.towerHp?.[side] ?? 1)), damage: o.portal ? 0 : Math.round(t.damage * m), hitSpeed: t.hitSpeed, firstHitDelay: t.firstHitDelay, range: t.range,
       aoeRadius: 0, attackShape: 'single', speed: 0, sight: t.range, projectileSpeed: t.projectileSpeed,
-      targets: ['shikigami'], targetLayers: ['ground', 'air', 'water'], movement: 'none', count: 1,
+      targets: o.portal ? [] : ['shikigami'], targetLayers: ['ground', 'air', 'water'], movement: 'none', count: 1,
       deployTime: 0, radius: t.radius, mass: 1000,
     };
     const u = new Unit({
-      id: this.newId(), side, kind: 'tower', cardId: king ? 'king' : 'guard', name: king ? 'Đền chính' : 'Đền phòng thủ',
-      color: side === 0 ? 0x3a7bd5 : 0xd5403a, glyph: king ? '王' : '社', level: Math.round(level), stats, x, y,
+      id: this.newId(), side, kind: 'tower', cardId: o.portal ? 'portal' : king ? 'king' : 'guard', name: o.portal ? 'Cổng Quỷ Môn' : king ? 'Đền chính' : 'Đền phòng thủ',
+      color: o.portal ? 0x9b6bff : side === 0 ? 0x3a7bd5 : 0xd5403a, glyph: o.portal ? '門' : king ? '王' : '社', level: Math.round(level), stats, x, y,
     });
     u.isKing = king;
     u.activated = !king;
     this.register(u);
+    return u;
   }
 
-  private register(u: Unit) {
+  register(u: Unit) {
     this.units.push(u);
     this.byId.set(u.id, u);
     this.emit({ type: 'spawn', id: u.id });
@@ -216,6 +225,7 @@ export class World {
       return u;
     }
     modsOnSpawn(this, u);
+    this.ext?.onSpawn?.(this, u);
     this.register(u);
     return u;
   }
@@ -257,8 +267,9 @@ export class World {
     st.deck.play(slot);
     const level = this.levelOf(side, def.id);
     this.emit({ type: 'card', side, cardId, x, y });
+    const spawned: Unit[] = [];
     if (def.type === 'spell') {
-      castSpell(this, side, def, x, y, level);
+      castSpell(this, side, def, x, y, this.ext?.spellLevel ? this.ext.spellLevel(this, side, def, level) : level);
     } else {
       const list = spawnList(def);
       const n = list.length;
@@ -271,10 +282,13 @@ export class World {
         const uy = y + dsin(a) * r;
         const nu = this.spawnUnit(entry.def, side, ux, uy, level, entry.scale);
         nu.groupId = gid;
+        nu.srcCard = def.id;
+        spawned.push(nu);
         if (onBamboo) nu.deployTimer = 0; // appears out of the bamboo at once
       });
       this.cardSpawn = false;
     }
+    this.ext?.onCard?.(this, side, def, x, y, spawned);
     return { ok: true };
   }
 
@@ -305,6 +319,8 @@ export class World {
       if (this.rng.chance(0.3)) this.emit({ type: 'fx', fx: 'reveal', x: target.x, y: target.y, side: target.side, color: 0xffffff });
       amount *= 0.2; // 80% less damage from projectiles of units and totems
     }
+    if (this.ext?.damageIn) amount = this.ext.damageIn(this, source, target, amount, opts);
+    if (amount <= 0) return 0;
     let dmg = amount * target.takenMul;
     if (target.rangedTakenMul < 1 && source && source.kind !== 'tower' && !opts.spell && !opts.dot && source.stats.range >= 2.5) dmg *= target.rangedTakenMul;
     for (const s of target.active) {
@@ -325,8 +341,10 @@ export class World {
       const absorbed = Math.min(target.shield, dmg);
       target.shield -= absorbed;
       dmg -= absorbed;
+      this.ext?.onShield?.(this, target, absorbed);
       if (target.shield <= 0 && target.shieldKnock > 0) this.windShieldBurst(target);
     }
+    if (this.ext?.damageFinal) dmg = this.ext.damageFinal(this, source, target, dmg, opts);
     if (target.dormantKind === 'tube') target.dormant = target.dormantIdle; // hit again: stay in the tube
     // Ngủ: any damage wakes the target, except Thực Mộng Mô's own
     if (dmg > 0 && target.statuses.length && !(source && source.cardId === 'thucmong')) {
@@ -398,9 +416,10 @@ export class World {
 
   heal(target: Unit, amount: number) {
     if (!target.alive || target.kind === 'tower' || target.spirit > 0) return 0;
-    const h = Math.min(target.maxHp - target.hp, amount * target.healMul * modsHealMul(this));
+    const h = Math.min(target.maxHp - target.hp, amount * target.healMul * modsHealMul(this) * (this.ext?.healMul?.(this, target) ?? 1));
     if (h <= 0) return 0;
     target.hp += h;
+    this.ext?.onHeal?.(this, target, h);
     this.emit({ type: 'heal', id: target.id, amount: h, x: target.x, y: target.y });
     return h;
   }
@@ -431,6 +450,7 @@ export class World {
       }
     }
     if (modsOnKill(this, target)) return;
+    if (this.ext?.onKill?.(this, target)) return;
     if (target.kind === 'shikigami' && !target.clone) {
       if (target.statuses.some((s) => s.key === 'soulfire')) this.addElixir(1 - target.side, 1); // Cổ Lung Hỏa's soul-fire mark
       for (const s of target.statuses) {
@@ -453,7 +473,9 @@ export class World {
       }
     }
     this.emit({ type: 'death', id: target.id, x: target.x, y: target.y, kind: target.kind, side: target.side, color: target.color, flying: target.flying });
-    if (target.kind === 'tower') this.onTowerDestroyed(target);
+    if (target.kind === 'tower' && target.cardId !== 'portal') this.onTowerDestroyed(target);
+    else if (target.kind === 'tower') this.emit({ type: 'tower', side: target.side, king: false });
+    this.ext?.onDeath?.(this, target);
   }
 
   /** Death-save skills on the victim itself and on its allies (Huân, Hỏa Phụng Hoàng, Khiêu Ca). */
@@ -547,6 +569,7 @@ export class World {
     this.updateElixir(dt);
     updateForest(this, dt);
     modsUpdate(this, dt);
+    this.ext?.update?.(this, dt);
     if ((this.phase as Phase) === 'ended') return;
 
     for (const u of this.units) {
@@ -618,19 +641,22 @@ export class World {
     const interval = (MATCH.elixirInterval * (this.rules.elixirIntervalMul ?? 1)) / (this.doubleElixir ? 2 : 1);
     for (const s of [0, 1] as const) {
       const st = this.sides[s];
-      if (st.elixir >= MATCH.maxElixir) {
-        st.elixir = MATCH.maxElixir;
+      const maxE = this.maxElixirOf(s);
+      if (st.elixir >= maxE) {
+        st.elixir = Math.min(st.elixir, maxE);
         this.elixirTimer[s] = 0;
         continue;
       }
-      this.elixirTimer[s] += dt * Math.max(0.1, 1 + this.elixirBoost(s) - (this.elixirTax(1 - s)?.regen ?? 0) + (s === 1 && this.rules.mods?.aiRush && this.timeLeft <= this.rules.mods.aiRush ? 1.2 : 0));
+      this.elixirTimer[s] += dt * (this.ext?.elixirMul?.(this, s) ?? 1) * Math.max(0.1, 1 + this.elixirBoost(s) - (this.elixirTax(1 - s)?.regen ?? 0) + (s === 1 && this.rules.mods?.aiRush && this.timeLeft <= this.rules.mods.aiRush ? 1.2 : 0));
       if (!Number.isFinite(this.elixirTimer[s])) this.elixirTimer[s] = 0;
-      while (this.elixirTimer[s] >= interval && st.elixir < MATCH.maxElixir) {
+      while (this.elixirTimer[s] >= interval && st.elixir < maxE) {
         this.elixirTimer[s] -= interval;
-        st.elixir = Math.min(MATCH.maxElixir, st.elixir + 1);
+        st.elixir = Math.min(maxE, st.elixir + 1);
       }
     }
   }
+
+  maxElixirOf(side: 0 | 1) { return this.ext?.maxElixir?.(side) ?? MATCH.maxElixir; }
 
   /** Truy Nguyệt Thần: faster quỷ hỏa regeneration while it is on the field. */
   elixirBoost(side: number) {
@@ -646,12 +672,12 @@ export class World {
   /** Fraction (0..1) toward the next elixir point, for the HUD. */
   elixirProgress(side: 0 | 1) {
     const interval = (MATCH.elixirInterval * (this.rules.elixirIntervalMul ?? 1)) / (this.doubleElixir ? 2 : 1);
-    return this.sides[side].elixir >= MATCH.maxElixir ? 0 : this.elixirTimer[side] / interval;
+    return this.sides[side].elixir >= this.maxElixirOf(side) ? 0 : this.elixirTimer[side] / interval;
   }
 
   addElixir(side: number, n: number) {
     const st = this.sides[side];
-    st.elixir = Math.max(0, Math.min(MATCH.maxElixir, st.elixir + n));
+    st.elixir = Math.max(0, Math.min(this.maxElixirOf(side as 0 | 1), st.elixir + n));
   }
 
   /** IDLE / MOVE / ATTACK state machine for every entity. */

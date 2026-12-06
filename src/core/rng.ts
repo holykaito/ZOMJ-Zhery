@@ -4,6 +4,9 @@ export class Rng {
   constructor(seed = Date.now()) {
     this.s = seed >>> 0;
   }
+  /** internal state, for saving a run and resuming it with the same random stream */
+  get state() { return this.s; }
+  set state(v: number) { this.s = v >>> 0; }
   next(): number {
     let t = (this.s += 0x6d2b79f5);
     t = Math.imul(t ^ (t >>> 15), t | 1);

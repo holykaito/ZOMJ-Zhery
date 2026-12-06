@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import './ui/ui.css';
 import './ui/theme.css';
 import './ui/polish.css';
+import './ui/endless.css';
 import { BootScene } from './scenes/BootScene';
 import { BattleScene } from './scenes/BattleScene';
 import { GAME_W, GAME_H, setLayout, wantsDesktop } from './scenes/layout';

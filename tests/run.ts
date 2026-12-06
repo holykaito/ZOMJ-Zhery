@@ -703,7 +703,6 @@ test('v100: every level-scaled number really appears in its card description and
     for (const n of nums) assert.ok(!b.includes(String(n)) || b.split(String(n)).length < a.split(String(n)).length, `${id}: ${n} not rewritten`);
   }
 });
-console.log(`\n${passed} checks passed`);
 test('Quỷ Binh Bộ turns fallen enemies into Đao/Cung Quỷ Binh', () => {
   const w = mkWorld();
   const q = w.spawnUnit(getCard('quybinh'), 0, 9, 24, 1); q.deployTimer = 0;
@@ -841,3 +840,160 @@ test('Bất Tương Hồ Thiền swaps max HP / ATK only on the first hit per ta
   assert.equal(w2.damage(null, b, 50, {}), 0); assert.equal(b.hp, hp);
   assert.ok(!canTarget(spc(w2, 'xich', 1, 9, 23), b));
 });
+
+// ---------------------------------------------------------------- Vô Tận Dạ Hành
+import { EndlessController } from '../src/endless/controller';
+import { generateWave, waveThemes, themesUpTo, bossFor, poolFor } from '../src/endless/waves';
+import { BLESSINGS, BLESSING_MAP, rollBlessings, eligible, maxStacks } from '../src/endless/blessings';
+import { ENDLESS, isBossWave, isEliteWave } from '../src/endless/config';
+import { settleRun, endlessSave, goldFor } from '../src/endless/store';
+
+const eDeck = () => PRESET_DECKS[0].cards.slice();
+const eCtl = (seed = 7) => { const d = eDeck(); return EndlessController.create({ deck: d, levels: Object.fromEntries(d.map((id) => [id, 5])), towerLv: 5, seed }); };
+const eRun = (c: EndlessController, secs: number, ai = true) => {
+  const bot = new AIController(0, 'normal', () => c.world.rng.next());
+  for (let t = 0; t < secs * 30 && !c.over && !c.blocking; t++) { if (ai) bot.update(c.world, 1 / 30); c.world.update(1 / 30); }
+};
+
+test('Vô Tận: waves 1-120 generate valid plans (budget, elite / boss on the right waves, no theme thrice)', () => {
+  for (const seed of [1, 99, 123456]) {
+    let prev: string[] = [];
+    for (let n = 1; n <= 120; n++) {
+      const cfg = generateWave({ seed, n });
+      const bosses = cfg.entries.filter((e) => e.kind === 'boss'), elites = cfg.entries.filter((e) => e.kind === 'elite');
+      assert.equal(bosses.length, isBossWave(n) ? 1 : 0, `boss on wave ${n}`);
+      if (isBossWave(n)) assert.ok(bossFor(n).id && cfg.boss);
+      if (isEliteWave(n)) assert.equal(elites.length, 1, `elite on wave ${n}`);
+      if (!isEliteWave(n) && !isBossWave(n) && !cfg.themes.includes('tinhanh')) assert.equal(elites.length, 0);
+      assert.ok(cfg.spent <= cfg.budget + 0.0001, `budget wave ${n}`);
+      assert.ok(cfg.entries.every((e) => e.t >= 0 && e.t <= cfg.spawnSecs + 1), 'timing inside the summoning window');
+      assert.ok(cfg.entries.every((e) => { const d = getCard(e.id); return !!(d.unit || d.spawn); }), 'only real cards');
+      const th = waveThemes(seed, n)[0];
+      if (n > 11) assert.ok(!(th === prev[0] && th === prev[1]), `theme repeated 3x at wave ${n}`);
+      prev = [th, ...prev].slice(0, 2);
+      assert.deepEqual(generateWave({ seed, n }).entries, cfg.entries, 'deterministic');
+    }
+  }
+  assert.deepEqual(themesUpTo(5, 30).slice(0, 10).map((t) => t[0]), ['tienphong', 'vienkich', 'bayden', 'congthanh', 'tinhanh', 'khongkich', 'linhtran', 'gongkim', 'bachquy', 'boss']);
+  assert.ok(poolFor(1).shiki.every((d) => d.cost <= 3));
+});
+
+test('Vô Tận: portals regenerate, are protected, never end the wave; one wave plays through and clears once', () => {
+  const c = eCtl();
+  c.skipIntermission();
+  eRun(c, 1);
+  assert.equal(c.phase, 'WAVE_ACTIVE');
+  const ps = () => c.world.units.filter((u) => u.cardId === 'portal');
+  assert.equal(ps().length, 2);
+  // kill both portals at once: the wave does not end, units keep waiting in the queue
+  for (const p of ps()) c.world.damage(null, p, 1e9, {});
+  c.world.update(1 / 30);
+  assert.equal(ps().filter((u) => u.alive).length, 0);
+  assert.equal(c.world.phase, 'regular');
+  eRun(c, 3, false);
+  assert.equal(ps().length, 0, 'still down after 3 s');
+  eRun(c, 6, false);
+  assert.equal(ps().length, 2, 'back after ~8 s');
+  const p0 = ps()[0];
+  const before = p0.hp;
+  c.world.damage(null, p0, 500, {});
+  assert.equal(p0.hp, before, 'protected for 3 s after respawn');
+  eRun(c, 4, false);
+  c.world.damage(null, p0, 500, {});
+  assert.ok(p0.hp < before);
+  // play it out
+  eRun(c, 200);
+  assert.ok(c.run.stats.waves >= 1 || c.over, 'wave 1 cleared (or the bot died)');
+  if (c.run.stats.waves >= 1) assert.ok(c.run.wave >= 2 && c.phase !== 'WAVE_ACTIVE', `after clear: ${c.phase} wave ${c.run.wave}`);
+});
+
+test('Vô Tận: checkpoint restores the run (deck cycle, towers, blessings, wave, seed) and a mid-wave resume is unranked', () => {
+  const c = eCtl(11);
+  c.run.stacks.cuongcong = 2;
+  eRun(c, 40);
+  const snap = JSON.parse(JSON.stringify((c as any).run));
+  c.checkpoint();
+  let saved: any = null;
+  c.onCheckpoint = (s) => { saved = s; };
+  c.checkpoint();
+  const r = EndlessController.restore(saved);
+  assert.equal(r.run.seed, snap.seed);
+  assert.deepEqual(r.world.sides[0].deck.hand, saved.hand);
+  assert.deepEqual(r.world.sides[0].deck.queue, saved.queue);
+  assert.equal(r.run.stacks.cuongcong, 2);
+  assert.equal(r.world.towers(0).length, saved.towers.length);
+  assert.deepEqual(generateWave({ seed: r.run.seed, n: 3 }).entries, generateWave({ seed: snap.seed, n: 3 }).entries);
+  saved.waveOpened = true;
+  assert.equal(EndlessController.restore(saved).run.ranked, false);
+});
+
+test('Vô Tận: blessings (no duplicates in a pick, stack caps, instant ones repeat, cost never below 1, no free-elixir loops)', () => {
+  const c = eCtl(3);
+  const rng = new Rng(5);
+  const ctx = { deck: eDeck().map((id) => getCard(id)), stacks: {} as Record<string, number>, guardDown: false };
+  for (let i = 0; i < 60; i++) {
+    const o = rollBlessings(rng, ctx);
+    assert.equal(new Set(o.map((b) => b.id)).size, o.length);
+    for (const b of o) { assert.ok(eligible(b, ctx)); if (!b.instant) ctx.stacks[b.id] = Math.min(maxStacks(b), (ctx.stacks[b.id] ?? 0) + (i % 2)); }
+  }
+  for (const b of BLESSINGS) if (!b.instant) assert.ok((ctx.stacks[b.id] ?? 0) <= maxStacks(b));
+  assert.ok(BLESSINGS.length === 34 && BLESSINGS.filter((b) => b.rarity === 'common').length === 10 && BLESSINGS.filter((b) => b.rarity === 'rare').length === 13 && BLESSINGS.filter((b) => b.rarity === 'legend').length === 11);
+  // costs
+  c.run.stacks.dueam = 3; c.run.stacks.daiphap = 1;
+  (c as any).run.counters.nextDisc = 3; (c as any).run.counters.spellDisc = 2;
+  for (const card of eDeck()) assert.ok(c.world.costOf(0, card) >= 1);
+  // Triệu Linh: +1 quỷ hỏa per 5 deployments, not per free unit
+  const c2 = eCtl(4); c2.run.stacks.trieulinh = 1;
+  const w = c2.world; w.sides[0].elixir = 0;
+  const sh = eDeck().find((id) => getCard(id).type === 'shikigami')!;
+  const x = (c2 as any).ext;
+  for (let i = 0; i < 5; i++) x.onCard(w, 0, getCard(sh), 9, 25, []);
+  assert.equal(w.sides[0].elixir, 1);
+});
+
+test('Vô Tận: deck adjustment (max 4, owned only, same size, cycle order kept) and boss reward limits', () => {
+  const c = eCtl(21);
+  const r = (c as any).run;
+  r.pending = { kind: 'deck' }; r.steps = ['deck']; r.changesLeft = 4; (c as any).setPhase('DECK_ADJUSTMENT');
+  const deck = r.deck.slice();
+  const owned = () => true;
+  const others = CARDS.map((x) => x.id).filter((id) => !deck.includes(id));
+  assert.ok(c.checkDeck(deck.slice(0, 9), owned) !== '');
+  assert.ok(c.checkDeck([...deck.slice(0, 5), ...others.slice(0, 5)], owned) !== '', 'more than 4 changes');
+  assert.ok(c.checkDeck([...deck.slice(0, 9), others[0]], () => false) !== '', 'not owned');
+  const handBefore = c.world.sides[0].deck.hand.slice(), qBefore = c.world.sides[0].deck.queue.slice();
+  const after = deck.slice(); after[0] = others[0]; after[1] = others[1];
+  assert.equal(c.confirmDeck(after, {}, owned), '');
+  const all = [...c.world.sides[0].deck.hand, ...c.world.sides[0].deck.queue];
+  assert.deepEqual(all.slice().sort(), after.slice().sort());
+  const posOld = (a: string[], b: string[], id: string) => [a.indexOf(id), b.indexOf(id)];
+  const [hi, qi] = posOld(handBefore, qBefore, deck[0]);
+  if (hi >= 0) assert.equal(c.world.sides[0].deck.hand[hi], others[0]); else assert.equal(c.world.sides[0].deck.queue[qi], others[0]);
+  assert.equal(r.changesLeft, 2);
+  // awakening: at most twice per card
+  const c2 = eCtl(22); const r2 = (c2 as any).run;
+  r2.pending = { kind: 'boss', legend: null }; r2.steps = ['boss'];
+  assert.ok(c2.pickBossReward('awake', r2.deck[0]));
+  r2.pending = { kind: 'boss', legend: null }; r2.steps = ['boss'];
+  assert.ok(c2.pickBossReward('awake', r2.deck[0]));
+  r2.pending = { kind: 'boss', legend: null }; r2.steps = ['boss'];
+  assert.equal(c2.pickBossReward('awake', r2.deck[0]), false);
+});
+
+test('Vô Tận: rewards are paid once (daily cap, first-time milestones) and never touch card data', () => {
+  const d = (globalThis as any).localStorage;
+  void d;
+  const e = endlessSave();
+  const gold0 = e.daily.gold;
+  const a = settleRun({ waves: 12, elites: 1, bosses: 1, time: 500, kingHp: 0.5, ranked: true, ver: ENDLESS.version, deckStart: eDeck(), deckEnd: eDeck() });
+  assert.ok(a.gold > 0 && a.gold <= goldFor(12, 1, 1));
+  assert.deepEqual(a.chests.map((c) => c.wave), [5, 10]);
+  const b = settleRun({ waves: 12, elites: 1, bosses: 1, time: 600, kingHp: 0.5, ranked: true, ver: ENDLESS.version, deckStart: eDeck(), deckEnd: eDeck() });
+  assert.equal(b.chests.length, 0, 'milestones only once');
+  assert.ok(endlessSave().daily.gold <= ENDLESS.reward.dailyGoldCap && endlessSave().daily.gold >= gold0);
+  const big = settleRun({ waves: 90, elites: 9, bosses: 9, time: 9000, kingHp: 1, ranked: false, ver: ENDLESS.version, deckStart: eDeck(), deckEnd: eDeck() });
+  assert.ok(endlessSave().daily.gold <= ENDLESS.reward.dailyGoldCap && big.capped);
+  assert.ok(BLESSING_MAP.thienan && ENDLESS.maxElixirCap >= 12);
+});
+
+console.log(`\n${passed} checks passed`);

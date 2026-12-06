@@ -157,6 +157,13 @@ export class Unit {
   shield = 0;
   shieldTime = 0;
 
+  /** Vô Tận: elite / boss / boss structure marker, free-form tag and the card it was drawn from */
+  tier: '' | 'elite' | 'boss' | 'struct' = '';
+  tag = '';
+  /** summoned free (no card played): never triggers card-play blessings */
+  free = false;
+  /** id of the card that was played to put this unit on the field (a card can spawn several units) */
+  srcCard = '';
   /** World time this unit appeared (Thám hiểm: AI grows stronger with age) */
   bornAt = 0;
   /** Thám hiểm boss kind, set by StageMods */

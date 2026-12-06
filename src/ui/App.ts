@@ -35,6 +35,10 @@ import { installTips, goldChip, chestChip, goldTile, chestTile, cardRewardTile, 
 import { cardRoles, ROLES, ROLE_BY_ID, type RoleId } from '../cards/Roles';
 import { suggestDeck, deckHints } from '../cards/Suggest';
 import { Tutorial, welcomeHtml } from './Tutorial';
+import { EndlessUI } from './EndlessUI';
+import { EndlessController } from '../endless/controller';
+import { savedRun, storeRun, settleRun, submitRun, fetchBoard as fetchEndlessBoard, claimWeekly, endlessSave } from '../endless/store';
+import { vnWeek } from '../endless/config';
 import { setLayout, setPerspective, wantsDesktop, GAME_W, GAME_H } from '../scenes/layout';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -52,13 +56,14 @@ const TARGET_LABEL: Record<string, string> = { shikigami: 'Thức thần', totem
 const LAYER_LABEL: Record<string, string> = { ground: 'Mặt đất', air: 'Trên không', water: 'Nước' };
 const MOVE_LABEL: Record<string, string> = { ground: 'Mặt đất', air: 'Bay', water: 'Dưới nước (qua sông)', burrow: 'Đào đất', none: 'Cố định' };
 
-type Screen = 'menu' | 'deck' | 'settings' | 'result' | 'battle' | 'bag' | 'test' | 'profile' | 'wip' | 'explore' | 'quest' | 'barrier' | 'account' | 'admin' | 'rank' | 'market' | 'pvp' | 'guide';
+type Screen = 'menu' | 'deck' | 'settings' | 'result' | 'battle' | 'bag' | 'test' | 'profile' | 'wip' | 'explore' | 'quest' | 'barrier' | 'account' | 'admin' | 'rank' | 'market' | 'pvp' | 'guide' | 'endless' | 'endlessres';
 type Mode = { kind: 'test' } | { kind: 'explore'; stage: string } | { kind: 'barrier'; entry: string } | { kind: 'pvp'; oppName: string } | { kind: 'tutorial' };
 
 /** Main-menu sections (Toàn's spec, 2026-11-29). `ready` ones open a screen, the rest say "coming soon". */
 const SECTIONS: { id: string; label: string; to: Screen }[] = [
   { id: 'explore', label: 'Thám hiểm', to: 'explore' },
   { id: 'barrier', label: 'Phá kết giới', to: 'barrier' },
+  { id: 'endless', label: 'Vô Tận Dạ Hành', to: 'endless' },
   { id: 'pvp', label: 'PvP', to: 'pvp' },
   { id: 'test', label: 'Thử nghiệm', to: 'test' },
   { id: 'deck', label: 'Bộ bài', to: 'deck' }, // deck builder + collection in one screen (Toàn 2026-11-29)
@@ -82,9 +87,16 @@ export class App {
   private filt: { q: string; type: string; rar: string; cost: string; sort: 'cost' | 'rarity' | 'name'; role: string } = { q: '', type: 'all', rar: 'all', cost: 'all', sort: 'cost', role: 'all' };
   private lastResult: { result: MatchResult; reward: Reward; world: World; mode: Mode; stage?: StageResult; barrier?: BarrierOutcome | null; pvpBonus?: string; xp?: { gained: number; from: number; to: number } } | null = null;
   private mode: Mode = { kind: 'test' };
+  private endlessUi!: EndlessUI;
+  private endlessCtl: EndlessController | null = null;
 
   constructor(private game: Phaser.Game, private root: HTMLElement, private gameEl: HTMLElement) {
     root.addEventListener('click', (e) => this.onClick(e));
+    this.endlessUi = new EndlessUI(root, {
+      start: () => this.startEndless(false), resume: () => this.startEndless(true), chooseDeck: () => { this.stopBattle(); this.show('deck'); },
+      rank: () => { this.stopBattle(); this.show('rank'); this.online.openRank(); }, back: () => { this.stopBattle(); setPerspective(0); this.show('endless'); }, leave: () => this.leaveEndless(),
+    }, () => this.rerender());
+    this.endlessUi.bindChange();
     this.initDeckDrag();
     installTips();
     setTimeout(() => preloadArt(Object.values(CHEST_ART).flatMap((c) => [c.closed, c.open])), 400);
@@ -340,8 +352,8 @@ export class App {
     if (this.maintenanceBlocked()) s = 'menu';
     this.screen = s;
     const inBattle = s === 'battle';
-    this.gameEl.classList.toggle('hidden', !inBattle && s !== 'result');
-    this.root.classList.toggle('overlay', s === 'result');
+    this.gameEl.classList.toggle('hidden', !inBattle && s !== 'result' && s !== 'endlessres');
+    this.root.classList.toggle('overlay', s === 'result' || s === 'endlessres');
     this.root.classList.toggle('hidden', inBattle);
     if (inBattle) return;
     this.root.innerHTML = this.render();
@@ -397,6 +409,8 @@ export class App {
       case 'admin': return this.admin.render(this.header('Quản trị'));
       case 'pvp': return this.pvpScreen();
       case 'guide': return guideHtml(this.header('Sách hướng dẫn'));
+      case 'endless': return this.endlessUi.screen(this.header('Vô Tận Dạ Hành'));
+      case 'endlessres': return this.endlessUi.resultScreen();
       case 'rank': return this.online.renderRank(this.header('Xếp hạng'));
       case 'market': return this.online.renderMarket(this.header('Hội chợ'));
       default: return '';
@@ -1494,6 +1508,77 @@ export class App {
     setTimeout(() => this.game.scale.refresh(), 100);
   }
 
+  // ------------------------------------------------------------------ Vô Tận Dạ Hành
+  private startEndless(resume: boolean) {
+    if (this.maintenanceBlocked()) return;
+    this.endlessCtl?.dispose();
+    const saved = resume ? savedRun() : null;
+    let ctl: EndlessController;
+    if (saved) ctl = EndlessController.restore(saved);
+    else {
+      const deck = activeDeck().cards.slice();
+      const lv = levelsMap();
+      ctl = EndlessController.create({ deck, levels: Object.fromEntries(deck.map((id) => [id, lv[id] ?? 1])), towerLv: towerLevelFor(playerLevel()) });
+    }
+    ctl.onCheckpoint = (st) => storeRun(st);
+    if (!saved) ctl.checkpoint();
+    this.endlessCtl = ctl;
+    const d = load();
+    const best = endlessSave().best?.waves ?? 0;
+    const week = Math.floor(new Date(vnWeek()).getTime() / (7 * 86400000));
+    const cfg: BattleConfig = {
+      playerDeck: ctl.run.deck.slice(), aiDeck: ctl.run.deck.slice(), playerLevels: ctl.run.levels, aiLevels: {}, difficulty: 'normal', endless: ctl,
+      mapTheme: week % 5 || undefined, playerTowerLevel: ctl.run.towerLv,
+      showDamageNumbers: d.settings.showDamageNumbers, reducedEffects: d.settings.reducedEffects,
+      onEnd: () => this.endEndless(ctl),
+      onLeave: () => this.leaveEndless(),
+    };
+    setPerspective(0);
+    this.mode = { kind: 'test' };
+    this.show('battle');
+    const sm = this.game.scene;
+    if (sm.isActive('Battle') || sm.isPaused('Battle')) sm.stop('Battle');
+    setLayout(wantsDesktop());
+    if (this.game.scale.gameSize.width !== GAME_W || this.game.scale.gameSize.height !== GAME_H) this.game.scale.setGameSize(GAME_W, GAME_H);
+    sm.start('Battle', cfg);
+    this.endlessUi.attach(ctl, best);
+    requestAnimationFrame(() => this.game.scale.refresh());
+    setTimeout(() => this.game.scale.refresh(), 100);
+  }
+
+  /** Lưu & thoát: the last checkpoint stays as the saved run */
+  private leaveEndless() {
+    const ctl = this.endlessCtl;
+    if (ctl && !ctl.over) { if (ctl.phase !== 'WAVE_ACTIVE' && !ctl.blocking) ctl.checkpoint(); }
+    this.endlessUi.detach();
+    ctl?.dispose();
+    this.endlessCtl = null;
+    this.stopBattle();
+    setPerspective(0);
+    this.show('endless');
+  }
+
+  private endEndless(ctl: EndlessController) {
+    ctl.finishRun();
+    const sum = ctl.summary();
+    const pay = settleRun({ waves: sum.waves, elites: sum.elites, bosses: sum.bosses, time: sum.time, kingHp: sum.kingHp, ranked: sum.ranked, ver: sum.ver, deckStart: sum.deckStart, deckEnd: sum.deckEnd });
+    storeRun(null);
+    this.endlessUi.detach();
+    ctl.dispose();
+    this.endlessCtl = null;
+    this.endlessUi.result = { sum, pay, submitted: null, rank: sum.ranked ? '…' : 'Không xếp hạng' };
+    void cloud.logMatch({ mode: `endless|${sum.waves}`, deck: sum.deckStart, opp: [], result: sum.waves > 0 ? 'win' : 'lose', secs: sum.totalTime });
+    this.show('endlessres');
+    if (!sum.ranked) return;
+    void submitRun({ id: sum.id, ver: sum.ver, seed: sum.seed, waves: sum.waves, bosses: sum.bosses, time: sum.time, kingHp: sum.kingHp, deckStart: sum.deckStart, deckEnd: sum.deckEnd, history: sum.history, blessings: sum.blessings, awake: sum.awake, ranked: true }).then(async (ok) => {
+      const r = this.endlessUi.result;
+      if (!r) return;
+      r.submitted = ok;
+      if (ok) { try { const me = cloud.myUid(); const row = (await fetchEndlessBoard('week')).find((x) => x.user_id === me); r.rank = row ? `#${row.rank} tuần` : '—'; } catch { r.rank = '—'; } } else r.rank = cloud.isUser() ? '—' : 'Chưa đăng nhập';
+      if (this.screen === 'endlessres') this.rerender();
+    });
+  }
+
   private stopBattle() {
     const sm = this.game.scene;
     if (sm.getScene('Battle') && (sm.isActive('Battle') || sm.isPaused('Battle'))) sm.stop('Battle');
@@ -1513,7 +1598,7 @@ export class App {
     switch (a) {
       case 'go':
         this.acc.gate = false;
-        if (this.screen === 'result') { this.stopBattle(); setPerspective(0); }
+        if (this.screen === 'result' || this.screen === 'endlessres') { this.stopBattle(); setPerspective(0); }
         this.detailId = null;
         this.pfModal = null;
         this.loot = null;
@@ -1682,7 +1767,7 @@ export class App {
       case 'pvp-find': this.pvpFind(); return;
       case 'pvp-mission': if (this.screen === 'pvp') void this.receivePvpMission(el.dataset.id as PvpMissionId); return;
       case 'pvp-cancel': this.pv.phase = 'idle'; clearTimeout(this.pvTimer); void pvp.leave(); this.rerender(); return;
-      case 'rk-tab': case 'rk-who': case 'rk-close': case 'mk-tab': case 'mk-reload': case 'mk-pick': case 'mk-give': case 'mk-ask': void this.online.handle(a, el); return;
+      case 'rk-tab': case 'rk-who': case 'rk-en': case 'rk-close': case 'mk-tab': case 'mk-reload': case 'mk-pick': case 'mk-give': case 'mk-ask': void this.online.handle(a, el); return;
       case 'pf-fav-open': this.favOpen = !this.favOpen; this.rerender(); return;
       case 'pf-fav': { const pr = (d.profile ??= {}); const f = (pr.favs ??= []); const i = f.indexOf(el.dataset.id!); if (i >= 0) f.splice(i, 1); else if (f.length < 3) f.push(el.dataset.id!); save(); void online.pushRank(true); this.rerender(); return; }
       case 'pf-avatar-clear': if (d.profile) { delete d.profile.avatar; save(); void online.pushRank(true); } this.rerender(); return;
