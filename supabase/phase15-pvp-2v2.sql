@@ -234,7 +234,22 @@ begin
 end $$;
 
 
+-- tim nguoi choi theo ten (de moi hop tac)
+create or replace function public.pvp2_lookup(p_name text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare r record; n text := lower(btrim(coalesce(p_name, '')));
+begin
+  if auth.uid() is null or n = '' then return null; end if;
+  select p.user_id, p.username, coalesce(l.level, 1) as level, coalesce(l.pvp_rating, 1000) as rating,
+    exists (select 1 from public.pvp2_queue q where q.user_id = p.user_id and q.match_id is null and q.seen_at > now() - interval '8 seconds') as searching
+    into r from public.profiles p left join public.leaderboard l on l.user_id = p.user_id where lower(p.username) = n;
+  if not found then return null; end if;
+  return jsonb_build_object('name', r.username, 'level', r.level, 'rating', r.rating, 'self', r.user_id = auth.uid(), 'searching', r.searching);
+end $$;
+
 revoke all on function public.pvp2_json(public.pvp2_matches, uuid), public.pvp2_create(uuid[], timestamptz) from public, anon, authenticated;
 revoke all on function public.pvp2_find(text[], integer[], integer, uuid, text), public.pvp2_leave(), public.pvp2_report(uuid, integer, text), public.pvp_mission_status() from public, anon, authenticated;
+revoke all on function public.pvp2_lookup(text) from public, anon, authenticated;
+grant execute on function public.pvp2_lookup(text) to authenticated;
 grant execute on function public.pvp2_find(text[], integer[], integer, uuid, text), public.pvp2_leave(), public.pvp2_report(uuid, integer, text), public.pvp_mission_status() to authenticated;
 commit;
