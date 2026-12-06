@@ -989,10 +989,10 @@ export const CARDS: CardDef[] = [
   {
     id: 'phanquan', name: 'Phán Quan', rarity: 'SR', type: 'shikigami', cost: 6,
     short: 'Tầm 5, đánh chậm. Phóng chữ "Tử" bay 15 ô xuyên mọi kẻ địch; địch càng ít máu càng đau.',
-    description: 'Mỗi đòn đánh phóng chữ "Tử" màu đen bay xa tới 15 ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao (tối đa gấp đôi khi gần hết máu).',
+    description: 'Mỗi đòn đánh phóng chữ "Tử" màu đen bay xa tới 15 ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao (tối đa gấp 2.5 lần khi gần hết máu).',
     color: 0x2a2030, accent: 0xff4a4a, glyph: '死', shape: 'monk',
     unit: unit({ hp: 640, damage: 105, hitSpeed: 1.5, range: 5, projectileSpeed: 12, targetLayers: GROUND_AIR, radius: 0.45 }),
-    skills: [sk('death_glyph', { len: 15, width: 0.7, speed: 14, bonus: 1 })], role: ['ranged'],
+    skills: [sk('death_glyph', { len: 15, width: 1, speed: 14, bonus: 1.5 })], role: ['ranged'],
   },
   {
     id: 'manhba', name: 'Mạnh Bà', rarity: 'SR', type: 'shikigami', cost: 5,
@@ -1036,10 +1036,10 @@ export const CARDS: CardDef[] = [
   },
   {
     id: 'ngonlinh', name: 'Ngôn Linh', rarity: 'SSR', type: 'shikigami', cost: 5,
-    short: 'Cận chiến chống chịu. Địch hồi quỷ hỏa chậm 25%; cứ 3 thẻ địch dùng, thẻ kế +1 quỷ hỏa. Bị đánh: 25% câm lặng kẻ tấn công 2 giây.',
+    short: 'Cận chiến chống chịu, đánh vùng quanh mình. Địch hồi quỷ hỏa chậm 25%; cứ 3 thẻ địch dùng, thẻ kế +1 quỷ hỏa. Bị đánh: 25% câm lặng kẻ tấn công 2 giây.',
     description: 'Khi có mặt trên chiến trường, phe đối thủ giảm 25% tốc độ hồi quỷ hỏa. Cứ mỗi 3 thẻ đối thủ sử dụng, thẻ tiếp theo +1 quỷ hỏa yêu cầu. Khi bị tấn công, kẻ tấn công có 25% bị Câm lặng 2 giây (mỗi mục tiêu hồi 3 giây).',
     color: 0xd8c8a0, accent: 0xff5a5a, glyph: '言', shape: 'giant',
-    unit: unit({ hp: 1250, damage: 72, hitSpeed: 1.3, speed: SLOW, radius: 0.55, mass: 9 }),
+    unit: unit({ hp: 1500, damage: 72, hitSpeed: 1.3, speed: SLOW, attackShape: 'self', aoeRadius: 1.7, radius: 0.55, mass: 9 }),
     skills: [sk('elixir_tax', { regen: 0.25, every: 3, add: 1 }), sk('word_curse', { chance: 0.25, duration: 2, cooldown: 3 })], role: ['tank'],
   },
   {
@@ -1068,18 +1068,18 @@ export const CARDS: CardDef[] = [
   },
   {
     id: 'hoang', name: 'Hoang', rarity: 'SSR', type: 'shikigami', cost: 7,
-    short: 'Bay, tầm 4. Mỗi đòn tích 1 tinh tú; đủ 6 mở trạng thái chiêm tinh 6 giây: thiên thạch rơi quanh, kẻ bị giết kéo thêm 1 thiên thạch.',
-    description: 'Đánh thường ra viên tinh tú, mỗi đòn tích một hạt tinh tú bay quanh bản thân (tối đa 6). Đủ 6 tầng sẽ vào trạng thái chiêm tinh 6 giây: có 6 thiên thạch rơi theo vòng tròn quanh Hoang, mỗi viên gây 200% sát thương vùng. Kẻ địch tử trận vì thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống ngay chỗ đó. Kết thúc chiêm tinh xóa hết các tầng.',
+    short: 'Bay, tầm 4. Mỗi đòn tích 1 tinh tú; đủ 6 mở trạng thái chiêm tinh 6 giây (miễn nhiễm phép thuật địch): thiên thạch rơi quanh, kẻ bị giết kéo thêm 1 thiên thạch.',
+    description: 'Đánh thường ra viên tinh tú, mỗi đòn tích một hạt tinh tú bay quanh bản thân (tối đa 6). Đủ 6 tầng sẽ vào trạng thái chiêm tinh 6 giây: có 6 thiên thạch rơi theo vòng tròn quanh Hoang (bán kính bằng tầm đánh của Hoang), mỗi viên gây 250% sát thương vùng. Trong trạng thái chiêm tinh Hoang miễn nhiễm mọi tác động từ thẻ phép thuật của đối thủ. Kẻ địch tử trận vì thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống ngay chỗ đó. Kết thúc chiêm tinh xóa hết các tầng.',
     color: 0x3a2a7a, accent: 0xd0b0ff, glyph: '荒', shape: 'bird',
     unit: unit({ hp: 850, damage: 82, hitSpeed: 1.1, range: 4, projectileSpeed: 11, movement: 'air', targetLayers: GROUND_AIR, radius: 0.5, mass: 3 }),
-    skills: [sk('astral', { max: 6, duration: 6, count: 6, radius: 2.3, hitR: 1.3, mul: 2, chainMax: 6 })], role: ['ranged', 'aoe', 'air'],
+    skills: [sk('astral', { max: 6, duration: 6, count: 6, radius: 4, hitR: 1.8, mul: 2.5, chainMax: 6 })], role: ['ranged', 'aoe', 'air'],
   },
   {
     id: 'ngusoantan', name: 'Ngự Soạn Tân', rarity: 'SSR', type: 'shikigami', cost: 4,
-    short: 'Tầm 6, đánh chậm, trên không. Bắn chùm mũi vàng vào vùng rộng, gây sát thương mọi kẻ địch và làm chậm chạy 20% trong 2 giây.',
-    description: 'Mỗi đòn bắn một chùm mũi màu vàng vào khu vực rộng, gây sát thương cho toàn bộ kẻ địch trong vùng và giảm 20% tốc chạy của chúng trong 2 giây.',
+    short: 'Tầm 7, đánh chậm, trên không. Bắn mưa mũi tên xuống vùng rộng, gây sát thương mọi kẻ địch; mũi tên cắm lại trên sân và làm chậm chạy 20% trong 2 giây.',
+    description: 'Mỗi đòn bắn một cơn mưa mũi tên xuống khu vực rộng, gây sát thương cho toàn bộ kẻ địch trong vùng và giảm 20% tốc chạy của chúng trong 2 giây. Các mũi tên còn cắm lại trên sân trong suốt thời gian làm chậm.',
     color: 0xe0b83a, accent: 0xfff4b0, glyph: '饌', shape: 'lady',
-    unit: unit({ hp: 430, damage: 46, hitSpeed: 1.3, range: 6, aoeRadius: 2.2, attackShape: 'splash', projectileSpeed: 13, targetLayers: GROUND_AIR, radius: 0.42 }),
+    unit: unit({ hp: 430, damage: 54, hitSpeed: 1.3, range: 7, aoeRadius: 2.2, attackShape: 'splash', projectileSpeed: 13, targetLayers: GROUND_AIR, radius: 0.42 }),
     skills: [sk('move_slow_hit', { value: 0.2, duration: 2 })], role: ['ranged', 'aoe'],
   },
   {
@@ -1124,8 +1124,8 @@ export const CARDS: CardDef[] = [
   },
   {
     id: 'battuonghothien', name: 'Bất Tương Hồ Thiền', rarity: 'SSR', type: 'shikigami', cost: 4,
-    short: 'Tầm 3.5, trên không. Đánh ném xúc xắc tráo chỉ số với thức thần địch. Mỗi 6s tạo vùng hồ ly: địch bị thương, đồng minh được hồi.',
-    description: 'Đánh thường ném ra một cục xúc xắc (xúc xắc xanh và đỏ hiện trên đầu hai bên): tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu: tráo máu tối đa (phần máu đã mất giữ nguyên theo %), sát thương, tốc đánh và tốc chạy. Mỗi 6 giây tạo một vùng hồ ly ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh.',
+    short: 'Tầm 3.5, trên không. Đánh ném xúc xắc: mỗi chỉ số của địch cao hơn bản thân thì tráo (lần đầu trên mỗi mục tiêu). Mỗi 6s tạo vùng hồ ly hồng: địch bị thương, đồng minh được hồi.',
+    description: 'Đánh thường ném ra một cục xúc xắc (xúc xắc xanh và đỏ hiện trên đầu hai bên): tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu: máu tối đa (phần máu đã mất giữ nguyên theo %), sát thương, tốc đánh, tốc chạy. Mỗi chỉ số chỉ được tráo khi của đối phương cao hơn của bản thân. Mỗi 6 giây tạo một vùng hồ ly ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh.',
     color: 0xd04a5a, accent: 0x5a8ae0, glyph: '蟬', shape: 'beast',
     unit: unit({ hp: 520, damage: 48, hitSpeed: 1.1, range: 3.5, projectileSpeed: 9, targetLayers: GROUND_AIR, radius: 0.42 }),
     skills: [sk('stat_swap', {}), sk('fox_zone', { interval: 6, radius: 2.2, duration: 2, dmg: 0.6, heal: 0.03 })], role: ['ranged', 'support'],

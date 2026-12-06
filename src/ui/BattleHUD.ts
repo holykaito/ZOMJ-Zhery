@@ -263,7 +263,8 @@ export class BattleHUD {
         this.deselect();
         return;
       }
-      if (over.length) return;
+      // an invisible hit area under the battlefield must not swallow a tap meant for a unit; real HUD widgets sit high in depth
+      if (over.some((ob) => ((ob as unknown as { depth?: number }).depth ?? 0) >= 8500 || !inArena(p.x, p.y))) return;
       if (this.selected >= 0 && inArena(p.x, p.y)) this.tryPlay(p.x, p.y);
       else if (this.selected >= 0 && !inArena(p.x, p.y)) this.deselect();
       else if (this.selected < 0 && inArena(p.x, p.y)) (this.scene as unknown as { inspectAt?: (x: number, y: number) => boolean }).inspectAt?.(p.x, p.y);

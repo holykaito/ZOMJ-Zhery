@@ -45,7 +45,7 @@ export function badgesFor(w: World, u: Unit, eyes: Map<number, { n: number; fuse
   }
   if (u.shield > 0) out.push({ c: 0xeaf6ff, shape: 'dia' });
   const ey = eyes.get(u.id);
-  if (ey) out.push({ c: 0xa84ae0, shape: 'dot', n: ey.n, max: 5, pulse: ey.fuse });
+  void ey; // Tà Nhãn is drawn as an eye icon over the head
   if (u.poisonStacks > 0) out.push({ c: 0x8ad13a, shape: 'dot', n: u.poisonStacks, max: 5 });
   // own stacks
   const lord = u.skill('serpent_lord');

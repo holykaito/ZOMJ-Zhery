@@ -52,7 +52,7 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
   flag_shield: {
     onBeforeAttack(w, u, s, ctx) {
       const t = ctx.target, amt = s.params.amount * hpPowerOf(u);
-      w.emit({ type: 'fx', fx: 'shieldpulse', x: t.x, y: t.y, r: u.stats.aoeRadius, side: u.side, color: 0xffffff });
+      w.emit({ type: 'fx', fx: 'mourningflag', x: t.x, y: t.y, r: u.stats.aoeRadius, side: u.side, color: 0xff7a2a });
       for (const a of alliesInRadius(w, u.side, t.x, t.y, u.stats.aoeRadius, (a) => a.kind === 'shikigami' && a.dormant <= 0)) {
         a.shield = Math.max(a.shield, amt);
         a.shieldTime = Math.max(a.shieldTime, s.params.duration);
@@ -87,7 +87,7 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
   // Mạnh Bà: mutes the enemies around her when she arrives; after 3 s of walking she charges, bumping shikigami away.
   charge_rush: {
     onSpawn(w, u, s) {
-      w.emit({ type: 'fx', fx: 'ring', x: u.x, y: u.y, r: s.params.radius, side: u.side, color: 0xb04aff });
+      w.emit({ type: 'fx', fx: 'purplepour', x: u.x, y: u.y, r: s.params.radius, side: u.side, color: 0x9a4ae0 });
       for (const e of enemiesInRadius(w, u.side, u.x, u.y, s.params.radius, (e) => e.kind !== 'tower' && !e.burrowed))
         addStatus(e, 'mute', s.params.mute, 1, u.id, 'mute');
     },
@@ -129,9 +129,9 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
         s.mem.planted = true;
         const side = u.side;
         let paid = false;
-        w.emit({ type: 'fx', fx: 'flag', x: u.x, y: u.y, r: s.params.radius, side });
+        w.emit({ type: 'fx', fx: 'ring', x: u.x, y: u.y, r: s.params.radius, side, color: 0x8fe0a8 });
         w.addZone({
-          kind: 'flag', side, x: u.x, y: u.y, r: s.params.radius, remaining: s.params.duration, tickEvery: 0.5,
+          kind: 'carpmist', side, x: u.x, y: u.y, r: s.params.radius, remaining: s.params.duration, tickEvery: 0.5,
           color: 0xff8a3a, sourceId: u.id, params: {},
           onTick: (z) => {
             for (const a of alliesInRadius(w, z.side, z.x, z.y, z.r, (a) => a.kind === 'shikigami' && a.dormant <= 0)) w.heal(a, a.maxHp * s.params.healPct);
@@ -264,7 +264,7 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
         else if (s.mem.k < s.params.count && w.time >= s.mem.nextAt) {
           const a = (s.mem.k / s.params.count) * Math.PI * 2;
           const x = Math.max(0.5, Math.min(ARENA.width - 0.5, u.x + dcos(a) * s.params.radius)), y = Math.max(0.5, Math.min(ARENA.height - 0.5, u.y + dsin(a) * s.params.radius));
-          w.emit({ type: 'fx', fx: 'ring', x, y, r: s.params.hitR, side: u.side, color: 0xb070ff });
+          w.emit({ type: 'fx', fx: 'meteorfall', x, y, r: s.params.hitR, side: u.side, color: 0xb070ff });
           pend.push({ at: w.time + 0.5, x, y, bonus: false });
           s.mem.k++; s.mem.nextAt = w.time + s.params.duration / s.params.count;
         }
@@ -274,11 +274,11 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
         const m = pend[i];
         if (w.time < m.at) continue;
         pend.splice(i--, 1);
-        w.emit({ type: 'fx', fx: 'explode', x: m.x, y: m.y, r: s.params.hitR, side: u.side, color: 0x9a4aff });
+        w.emit({ type: 'fx', fx: 'meteorblast', x: m.x, y: m.y, r: s.params.hitR, side: u.side, color: 0x9a4aff });
         for (const e of enemiesInRadius(w, u.side, m.x, m.y, s.params.hitR, (e) => canTarget(u, e, true))) {
           const was = e.alive;
           w.damage(u, e, atk(u) * s.params.mul * (e.isBuilding ? 0.5 : 1), { spell: true });
-          if (was && !e.alive && (s.mem.chain ?? 0) < s.params.chainMax) { s.mem.chain = (s.mem.chain ?? 0) + 1; pend.push({ at: w.time + 0.5, x: e.x, y: e.y, bonus: true }); w.emit({ type: 'fx', fx: 'ring', x: e.x, y: e.y, r: s.params.hitR, side: u.side, color: 0xb070ff }); }
+          if (was && !e.alive && (s.mem.chain ?? 0) < s.params.chainMax) { s.mem.chain = (s.mem.chain ?? 0) + 1; pend.push({ at: w.time + 0.5, x: e.x, y: e.y, bonus: true }); w.emit({ type: 'fx', fx: 'meteorfall', x: e.x, y: e.y, r: s.params.hitR, side: u.side, color: 0xb070ff }); }
         }
       }
       if (!s.mem.on && !pend.length) s.mem.chain = 0;
@@ -286,6 +286,11 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
   },
   // Ngự Soạn Tân / Vũ Nữ-like: hit enemies run 20% slower (move only).
   move_slow_hit: {
+    onBeforeAttack(w, u, s, ctx) {
+      // the volley is a rain of arrows that stays stuck in the ground for as long as the slow lasts
+      const t = ctx.target, fall = Math.max(0.15, hyp(t.x - u.x, t.y - u.y) / (u.stats.projectileSpeed || 13));
+      w.addZone({ kind: 'arrowfield', side: u.side, x: t.x, y: t.y, r: u.stats.aoeRadius, remaining: fall + s.params.duration, tickEvery: 1, color: 0xe0b83a, sourceId: u.id, params: { fall } });
+    },
     onHit(w, u, s, target) {
       if (target.alive && target.kind === 'shikigami') addStatus(target, 'slowMove', s.params.duration, s.params.value, u.id, 'slowmove_' + u.id);
     },
@@ -356,11 +361,14 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
     onUpdate(w, u, s, dt) {
       if (u.deploying) return;
       if (s.mem.next === undefined) s.mem.next = w.time + s.params.first;
-      if (!s.mem.until && w.time >= s.mem.next) { s.mem.until = w.time + s.params.duration; s.mem.next = w.time + s.params.every; s.mem.tick = 0; }
+      if (!s.mem.until && w.time >= s.mem.next) {
+        s.mem.until = w.time + s.params.duration; s.mem.next = w.time + s.params.every; s.mem.tick = 0;
+        w.addZone({ kind: 'rainfield', side: u.side, x: u.x, y: u.y, r: s.params.radius, remaining: s.params.duration, tickEvery: 1, color: 0x6fb0ff, sourceId: u.id, params: {},
+          onUpdate: (z) => { const o = w.getUnit(z.sourceId); if (!o || !o.alive) z.remaining = 0; else { z.x = o.x; z.y = o.y; } } });
+      }
       if (!s.mem.until) return;
       if (w.time >= s.mem.until) { s.mem.until = 0; return; }
       if (!every(s.mem, 'tick', 0.25, dt, true)) return;
-      if (every(s.mem, 'vis', 0.5, 0.25, true)) w.emit({ type: 'fx', fx: 'splash', x: u.x, y: u.y, r: s.params.radius, side: u.side, color: 0x6fb0ff });
       for (const a of alliesInRadius(w, u.side, u.x, u.y, s.params.radius, (a) => a.kind === 'shikigami' && a.dormant <= 0))
         removeStatuses(a, (st) => isDebuff(st) && st.type !== 'morph');
       for (const e of enemiesInRadius(w, u.side, u.x, u.y, s.params.radius, (e) => e.kind === 'shikigami' && !e.burrowed)) {
@@ -374,9 +382,8 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
     onHit(w, u, s, target) {
       if (!target.alive) return;
       (s.mem.zone as any)?.remaining !== undefined && ((s.mem.zone as any).remaining = 0);
-      w.emit({ type: 'fx', fx: 'flag', x: target.x, y: target.y, r: s.params.radius, side: u.side });
       s.mem.zone = w.addZone({
-        kind: 'flag', side: u.side, x: target.x, y: target.y, r: s.params.radius, remaining: s.params.duration, tickEvery: 0.25,
+        kind: 'smokeveil', side: u.side, x: target.x, y: target.y, r: s.params.radius, remaining: s.params.duration, tickEvery: 0.25,
         color: 0xf2f2f2, sourceId: u.id, params: {},
         onTick: (z) => {
           for (const e of enemiesInRadius(w, z.side, z.x, z.y, z.r, (e) => e.kind === 'shikigami' && !e.burrowed)) addStatus(e, 'atkSlow', 0.5, s.params.atkSlow, z.sourceId, 'smoke_atk');
@@ -393,13 +400,18 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       if (done[target.id]) return;
       done[target.id] = 1;
       const lostU = 1 - u.hp / u.maxHp, lostT = 1 - target.hp / target.maxHp;
-      const mu = u.maxHp, mt = target.maxHp;
-      u.maxHp = mt; target.maxHp = mu;
-      u.hp = Math.max(1, mt * (1 - lostU)); target.hp = Math.max(1, mu * (1 - lostT));
-      const su = u.stats, st = target.stats;
-      u.stats = { ...su, damage: st.damage, hitSpeed: st.hitSpeed, speed: st.speed };
-      target.stats = { ...st, damage: su.damage, hitSpeed: su.hitSpeed, speed: su.speed };
-      w.emit({ type: 'fx', fx: 'link', x: u.x, y: u.y, x2: target.x, y2: target.y, side: u.side, color: 0xff4a4a });
+      const su = u.stats, st = target.stats, nu = { ...su }, nt = { ...st };
+      // each stat is swapped only when the enemy's value is better than ours (attack speed: shorter interval is better)
+      if (target.maxHp > u.maxHp) {
+        const mu = u.maxHp, mt = target.maxHp;
+        u.maxHp = mt; target.maxHp = mu;
+        u.hp = Math.max(1, mt * (1 - lostU)); target.hp = Math.max(1, mu * (1 - lostT));
+      }
+      if (st.damage > su.damage) { nu.damage = st.damage; nt.damage = su.damage; }
+      if (st.hitSpeed < su.hitSpeed) { nu.hitSpeed = st.hitSpeed; nt.hitSpeed = su.hitSpeed; }
+      if (st.speed > su.speed) { nu.speed = st.speed; nt.speed = su.speed; }
+      u.stats = nu; target.stats = nt;
+      w.emit({ type: 'fx', fx: 'dice', x: u.x, y: u.y, x2: target.x, y2: target.y, side: u.side });
     },
   },
   // Bất Tương Hồ Thiền: every 6 s a fox zone at the target hurts enemies and heals allies.
@@ -410,9 +422,8 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       if (w.time < s.mem.next) return;
       s.mem.next = w.time + s.params.interval;
       const t = u.target;
-      w.emit({ type: 'fx', fx: 'ring', x: t.x, y: t.y, r: s.params.radius, side: u.side, color: 0xffa0d0 });
       w.addZone({
-        kind: 'holy', side: u.side, x: t.x, y: t.y, r: s.params.radius, remaining: s.params.duration, tickEvery: 0.5,
+        kind: 'foxbloom', side: u.side, x: t.x, y: t.y, r: s.params.radius, remaining: s.params.duration, tickEvery: 0.5,
         color: 0xffa0d0, sourceId: u.id, params: {},
         onTick: (z) => {
           const src = w.getUnit(z.sourceId);

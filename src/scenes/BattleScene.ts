@@ -1,5 +1,6 @@
 // Battle Arena scene: runs the World simulation on a fixed timestep and renders it.
 import { badgesFor, drawBadges, eyeMarks } from './statusBadges';
+import { drawOniZone, drawHeadIcons, drawHoangStars, drawButterflyBarrier, drawMoth } from './oniVisuals';
 import Phaser from 'phaser';
 import { World, type MatchResult, type MatchRules } from '../combat/World';
 import { AIController } from '../ai/AIController';
@@ -793,10 +794,11 @@ export class BattleScene extends Phaser.Scene {
     const x = wx(px), y = wy(py);
     let best: (typeof this.world.units)[number] | null = null, bd = 1.0;
     for (const u of this.world.units) {
-      if (!u.alive) continue;
+      if (!u.alive || u.dormant > 0 || u.ghost) continue;
       if (u.side !== ME && (u.invisible || u.burrowed) && !u.exposed) continue;
-      const lift = u.kind === 'tower' ? 0.2 : u.flying ? 0.9 : 0.35;
-      const reach = u.kind === 'tower' ? (u.isKing ? 1.9 : 1.5) : 1.0;
+      // sprites are tall: aim at the middle of the body, and give small / fast units a generous touch area
+      const lift = u.kind === 'tower' ? 0.2 : u.flying ? 1.0 : 0.6;
+      const reach = u.kind === 'tower' ? (u.isKing ? 1.9 : 1.5) : 1.35 + u.radius * 0.5;
       const d = Math.hypot(u.x - x, u.y - lift - y) / reach;
       if (d < bd) { bd = d; best = u; }
     }
@@ -937,6 +939,7 @@ export class BattleScene extends Phaser.Scene {
     for (const z of this.world.zones) {
       const x = sx(z.x), y = sy(z.y), r = z.r * TILE;
       const fade = Math.min(1, z.remaining / 0.4, (z.duration - z.remaining) / 0.15 + 0.2);
+      if (drawOniZone(zg, pg, z, t, x, y, r, fade)) continue;
       switch (z.kind) {
         case 'purgatory': {
           // deep-pink hellfire pool with black hands clawing up out of it
@@ -1302,6 +1305,15 @@ export class BattleScene extends Phaser.Scene {
         }
       }
 
+      // Bách Quỷ visuals: barrier butterflies, Hoang's orbiting stars, head icons (mute / taunt / poison skull / Tà Nhãn eye)
+      if (u.dormant <= 0 && !u.deploying) {
+        const bb = u.skill('butterfly_barrier');
+        if (bb && !bb.mem.rage) drawButterflyBarrier(g, o, px, py, bb.params.radius * TILE, u.id, t);
+        const as = u.skill('astral');
+        if (as && (as.mem.stk > 0 || as.mem.on)) drawHoangStars(o, px, py - lift - a.sprite.displayHeight * a.sprite.originY * 0.45, u.radius * TILE * 1.5, as.mem.on ? as.params.max : as.mem.stk, !!as.mem.on, t);
+      }
+      drawHeadIcons(o, px, headY - 22 - (u.statuses.some((st) => st.key === 'matbao' || st.key === 'tinh') ? 22 : 0), u, this.eyeMap.get(u.id), t);
+
       if (u.deploying) {
         const k = 1 - u.deployTimer / u.stats.deployTime;
         o.lineStyle(3, 0xffffff, 0.8);
@@ -1347,10 +1359,22 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // projectiles
+    let glyphN = 0;
     for (const p of this.world.projectiles) {
       const x = sx(p.x), y = sy(p.y) - 14;
       const ang = angRel(Math.atan2(p.ty - p.y, p.tx - p.x));
       switch (p.style) {
+        case 'none': break;
+        case 'moth': drawMoth(pg, x, y, this.time.now / 45 + p.id); break;
+        case 'glyph': {
+          // Phán Quan: a big black "死" glyph flies out (a pooled Text object, since Graphics cannot draw characters)
+          let tx = this.glyphPool[glyphN];
+          if (!tx) { tx = this.add.text(0, 0, '死', { fontFamily: '"Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "SimSun", serif', fontSize: '34px', color: '#0a0610', stroke: '#8a1a3a', strokeThickness: 3, fontStyle: 'bold' }).setOrigin(0.5).setDepth(5200); this.glyphPool.push(tx); }
+          tx.setPosition(x, y - 6).setAngle(Math.sin(this.time.now / 90 + p.id) * 10).setVisible(true);
+          pg.fillStyle(0x2a0a1e, 0.28).fillCircle(x, y - 6, 17);
+          glyphN++;
+          break;
+        }
         case 'ofuda_blue':
           pg.fillStyle(0x6fd3ff, 0.35).fillCircle(x, y, 7);
           pg.fillStyle(0x9fe3ff, 1);
@@ -1614,6 +1638,7 @@ export class BattleScene extends Phaser.Scene {
           pg.fillStyle(0xffffff, 0.95).fillCircle(x, y, 2.5);
       }
     }
+    for (let i = glyphN; i < this.glyphPool.length; i++) this.glyphPool[i].setVisible(false);
   }
 
   private hpBar(g: Phaser.GameObjects.Graphics, cx: number, y: number, w: number, h: number, k: number, col: number, big: boolean, hp: number, shieldK = 0) {
@@ -1641,6 +1666,7 @@ export class BattleScene extends Phaser.Scene {
     }
   }
   private hpLabels = new Map<string, Phaser.GameObjects.Text>();
+  private glyphPool: Phaser.GameObjects.Text[] = [];
 
   // ------------------------------------------------------------------ online PvP
   /** Play a card for me: immediately in solo, queued 0.4 s ahead in PvP (checked here, run on both devices later). */

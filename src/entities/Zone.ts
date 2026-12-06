@@ -1,4 +1,4 @@
-export type ZoneKind = 'flag' | 'tornado' | 'purgatory' | 'rebirth' | 'buff' | 'root' | 'bloom' | 'hellring' | 'eye' | 'peacock' | 'butterfly' | 'timer' | 'tide' | 'holy' | 'power' | 'wave';
+export type ZoneKind = 'flag' | 'tornado' | 'purgatory' | 'rebirth' | 'buff' | 'root' | 'bloom' | 'hellring' | 'eye' | 'peacock' | 'butterfly' | 'timer' | 'tide' | 'holy' | 'power' | 'wave' | 'arrowfield' | 'foxbloom' | 'carpmist' | 'smokeveil' | 'rainfield';
 
 /** Ground area with periodic ticks (spells, flags, tornadoes). */
 export interface Zone {

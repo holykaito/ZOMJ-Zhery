@@ -42,7 +42,7 @@ export function performAttack(w: World, u: Unit, t: Unit) {
       if (u.cardId === 'thuvo') w.emit({ type: 'fx', fx: 'explode', x: tx, y: ty, r: st.aoeRadius, side: u.side, color: 0xff8a2a });
       else if (u.cardId === 'ngoctao') w.emit({ type: 'fx', fx: 'curse', x: tx, y: ty, r: st.aoeRadius, side: u.side, color: 0xb04aff });
       else if (u.cardId === 'hadong') w.emit({ type: 'fx', fx: 'splash', x: tx, y: ty, r: st.aoeRadius, side: u.side, color: 0x6fd0ff });
-      else w.emit({ type: 'fx', fx: 'ring', x: tx, y: ty, r: st.aoeRadius, side: u.side, color: u.color });
+      else if (u.cardId !== 'bachdongtu' && u.cardId !== 'ngusoantan') w.emit({ type: 'fx', fx: 'ring', x: tx, y: ty, r: st.aoeRadius, side: u.side, color: u.color });
       for (const e of enemiesInRadius(w, u.side, tx, ty, st.aoeRadius, (e) => canTarget(u, e) || e === target)) hit(w, u, e, ctx);
       if (u.chaos && target && target.alive && target.side === u.side) hit(w, u, target, ctx);
     } else if (target && target.alive) {
@@ -65,7 +65,7 @@ export function performAttack(w: World, u: Unit, t: Unit) {
 }
 
 /** Apply damage + on-hit effects from an attack to a single enemy. */
-const PROJ_STYLE: Record<string, Projectile['style']> = { hadong: 'water', lyngu: 'water', kimnguco: 'bubble', cungquybinh: 'arrow', kimngu: 'bubble', tram: 'feather', hoaphung: 'fire', daomo: 'wisp', toaphu: 'bluefire', sontho: 'carrot', batnha: 'mask', minhvuong: 'peacock', hoadieu: 'bird', hongdiep: 'leaf', khongtuoc: 'peacock', chamnu: 'needle', nguyetma: 'moon', thietthu: 'coin', diemma: 'mask', hoang: 'star', phanquan: 'ofuda', ngusoantan: 'arrow', bachmucquy: 'orb', codocsu: 'leaf', thucphatquy: 'wisp', vunu: 'water', yenyenla: 'smoke', battuonghothien: 'coin', battrihoa: 'butterfly' };
+const PROJ_STYLE: Record<string, Projectile['style']> = { hadong: 'water', lyngu: 'water', kimnguco: 'bubble', cungquybinh: 'arrow', kimngu: 'bubble', tram: 'feather', hoaphung: 'fire', daomo: 'wisp', toaphu: 'bluefire', sontho: 'carrot', batnha: 'mask', minhvuong: 'peacock', hoadieu: 'bird', hongdiep: 'leaf', khongtuoc: 'peacock', chamnu: 'needle', nguyetma: 'moon', thietthu: 'coin', diemma: 'mask', hoang: 'star', phanquan: 'glyph', ngusoantan: 'none', bachmucquy: 'orb', codocsu: 'moth', thucphatquy: 'wisp', vunu: 'water', yenyenla: 'smoke', battuonghothien: 'coin', battrihoa: 'butterfly' };
 
 export function hit(w: World, u: Unit, e: Unit, ctx: AttackCtx, mul = 1) {
   if (!e.alive) return;

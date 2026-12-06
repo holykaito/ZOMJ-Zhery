@@ -4,7 +4,10 @@ import type { World } from '../combat/World';
 import { addStatus, removeStatuses } from '../combat/StatusSystem';
 import { isDebuff } from '../entities/Status';
 import { pushUnit } from './SkillRegistry';
-import { enemiesInRadius, alliesInRadius } from '../combat/Targeting';
+import { enemiesInRadius as rawEnemiesInRadius, alliesInRadius } from '../combat/Targeting';
+
+/** Opponent spell cards cannot touch a unit that is immune to them (Hoang in astral state). */
+const enemiesInRadius: typeof rawEnemiesInRadius = (w, side, x, y, r, f) => rawEnemiesInRadius(w, side, x, y, r, (e) => !e.spellImmune && (!f || f(e)));
 import { spellDamageAt, levelMul, spellDurMul } from '../cards/CardStats';
 import { dist } from '../core/math';
 import { datan2, dcos, dsin, hyp } from '../core/dmath';

@@ -438,8 +438,8 @@ export class World {
         for (const a of this.units) {
           if (!a.alive || a === target || a.side !== target.side || a.kind !== 'shikigami' || a.burrowed || dist(a.x, a.y, target.x, target.y) > s.spread) continue;
           addStatus(a, 'poison', s.remaining, s.value, s.sourceId, s.key);
+          this.emit({ type: 'fx', fx: 'mothswarm', x: target.x, y: target.y, x2: a.x, y2: a.y, side: 1 - target.side });
         }
-        this.emit({ type: 'fx', fx: 'explode', x: target.x, y: target.y, r: s.spread, side: 1 - target.side, color: 0x7fd34a });
       }
     }
     target.alive = false;

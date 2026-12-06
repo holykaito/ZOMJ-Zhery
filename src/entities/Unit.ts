@@ -199,6 +199,10 @@ export class Unit {
   get radius() {
     return this.stats.radius;
   }
+  /** Hoang in astral state shrugs off the opponent's spell cards. */
+  get spellImmune() {
+    return !!this.skill('astral')?.mem.on;
+  }
   get isBuilding() {
     return this.kind !== 'shikigami';
   }

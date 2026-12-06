@@ -19,16 +19,16 @@
       "description": "Đánh thường gây hiệu ứng độc lên mục tiêu. Thức thần và Đại linh địch mỗi lần bị tấn công sẽ bị tích tầng ăn mòn: mỗi tầng khiến chúng chịu thêm {toxic_flame.erode%} sát thương từ mọi nguồn (tối đa {toxic_flame.cap} tầng, {toxic_flame.erodeTime} giây)."
     },
     "phanquan": {
-      "description": "Mỗi đòn đánh bay xa tới {death_glyph.len} ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao."
+      "description": "Mỗi đòn đánh phóng chữ \"死\" bay xa tới {death_glyph.len} ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao (tối đa +{death_glyph.bonus%} khi gần hết máu)."
     },
     "daxoa": {
       "description": "Sau mỗi {water_jet.every} đòn đánh sẽ bắn một tia nước gây sát thương ra khoảng cách {water_jet.len} ô trước mặt."
     },
     "ngusoantan": {
-      "description": "Vùng mũi tên giảm {move_slow_hit.value%} tốc chạy của chúng trong {move_slow_hit.duration} giây."
+      "description": "Vùng mưa mũi tên cắm lại trên sân và giảm {move_slow_hit.value%} tốc chạy của kẻ địch trong {move_slow_hit.duration} giây."
     },
     "battuonghothien": {
-      "description": "Đánh thường sẽ tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu: tráo máu tối đa, công, tốc đánh và tốc chạy. Mỗi {fox_zone.interval} giây tạo một vùng hồ ly ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh."
+      "description": "Đánh thường ném xúc xắc: tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu và chỉ với chỉ số mà đối phương cao hơn: máu tối đa, công, tốc đánh, tốc chạy. Mỗi {fox_zone.interval} giây tạo một vùng hồ ly hồng ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh."
     },
     "diemma": {
       "description": "Mỗi đòn đánh gây Câm lặng lên thức thần và Đại linh. Nếu mục tiêu là thức thần có {mute_hit.morphChance%} biến hình trong {mute_hit.morphDuration} giây. Kẻ địch trong phạm vi {summon_seal.radius} ô quanh Diêm Ma không thể hồi sinh hoặc tạo ra vật triệu hồi."
@@ -40,7 +40,7 @@
       "description": "Tấn công mục tiêu dưới {executioner.t1%} HP sẽ chém thêm một nhát bằng {executioner.slash%} sát thương; nếu dưới {executioner.t2%} HP sẽ chém vùng, gây {executioner.t1%} sát thương thực cho các mục tiêu."
     },
     "hoang": {
-      "description": "Đánh thường tích tầng, đủ {astral.max} tầng sẽ vào trạng thái chiêm tinh, rơi {astral.count} thiên xung quanh, mỗi viên gây {astral.mul%} sát thương. Kẻ địch tử trận do thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống."
+      "description": "Đánh thường tích tầng tinh tú, đủ {astral.max} tầng sẽ vào trạng thái chiêm tinh: rơi {astral.count} thiên thạch quanh bản thân (bán kính bằng tầm đánh), mỗi viên gây {astral.mul%} sát thương vùng. Trong trạng thái chiêm tinh miễn nhiễm tác động từ thẻ phép thuật của đối thủ. Kẻ địch tử trận do thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống."
     },
     "sontho": {
       "description": "Đồng minh trong {aura_buff.radius} ô được +{aura_buff.atk%} sát thương và +{aura_buff.move%} tốc chạy."

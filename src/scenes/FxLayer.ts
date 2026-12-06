@@ -25,7 +25,7 @@ const DUR: Partial<Record<FxKind, number>> = {
   cleanse: 0.6, steal: 0.7, elixir: 1.1, notes: 1.1, roar: 0.8, spellcast: 0.7, knock: 0.3, swallow: 0.5, link: 0.35, reveal: 0.4, emerge: 0.5, spirit: 0.8,
   skybolt: 0.35, updraft: 0.8, sakura: 1.1, sonic: 0.5, slash: 0.42, gust: 0.6, suck: 0.45,
   petals: 0.6, featherfall: 1.0, shieldpulse: 0.6, swarmheal: 0.9, curse: 0.8, spin: 0.4, shieldpop: 0.55, splash: 0.5, charge: 0.45, revive: 0.8, dash: 0.4, featherburst: 0.75, claws: 0.35, puppet: 0.4, birdbloom: 1.1, sleepwave: 0.7, maplestorm: 0.9, thunderstorm: 1.8, thunderbolt: 1.0,
-  shadowclone: 0.8, arrowrain: 0.75, starseal: 1.0, phoenix: 1.3, purify: 0.85, redsigil: 1.1, divinebeam: 0.75, meteorblast: 0.8, sonicpush: 0.6, thunderclaw: 0.55, healwave: 0.9, pierce: 0.4, moonmorph: 0.75, blackclaw: 0.4, breeze: 1.1, snowburst: 0.6, glow: 0.7,
+  shadowclone: 0.8, arrowrain: 0.75, starseal: 1.0, phoenix: 1.3, purify: 0.85, redsigil: 1.1, divinebeam: 0.75, meteorblast: 0.8, sonicpush: 0.6, thunderclaw: 0.55, dice: 1.1, mothswarm: 0.8, purplepour: 1.1, mourningflag: 0.7, meteorfall: 0.5, healwave: 0.9, pierce: 0.4, moonmorph: 0.75, blackclaw: 0.4, breeze: 1.1, snowburst: 0.6, glow: 0.7,
 };
 
 export class FxLayer {
@@ -910,8 +910,85 @@ export class FxLayer {
           }
           break;
         }
+        case 'dice': {
+          // Bất Tương Hồ Thiền: a blue die rolls over her own head, a red die over the target's
+          const roll = Math.min(1, k * 2.2), fa = k > 0.75 ? (1 - k) / 0.25 : 1;
+          const face = (i: number) => (roll < 1 ? 1 + (Math.floor(f.t * 14) + i * 3) % 6 : i === 0 ? 5 : 6);
+          this.die(g, x, y - 52 - Math.sin(roll * Math.PI) * 14, 15, (1 - roll) * 9, 0x3a7fe8, 0xcfe4ff, face(0), fa);
+          this.die(g, x2, y2 - 52 - Math.sin(roll * Math.PI) * 14, 15, -(1 - roll) * 9, 0xe03a3a, 0xffd0d0, face(1), fa);
+          break;
+        }
+        case 'mothswarm': {
+          // poison leaps from a dead unit to its neighbours as a flock of pale moths
+          for (let i = 0; i < 7; i++) {
+            const ph = Math.max(0, Math.min(1, k * 1.25 - i * 0.04));
+            if (ph <= 0) continue;
+            const mx = x + (x2 - x) * ph + Math.sin(f.seed + i * 2 + ph * 9) * 9, my = y + (y2 - y) * ph - 16 - Math.sin(ph * Math.PI) * 18 + Math.cos(f.seed + i + ph * 11) * 6;
+            this.moth(g, mx, my, 1, f.t * 30 + i, 0.95 * (ph > 0.9 ? (1 - ph) * 10 : 1));
+          }
+          break;
+        }
+        case 'purplepour': {
+          // Mạnh Bà: purple water is poured over the whole area and pools on the ground
+          const pool = Math.min(1, k * 2), fa = k > 0.7 ? (1 - k) / 0.3 : 1;
+          g.fillStyle(0x7a2ac0, 0.3 * fa).fillCircle(x, y, r * pool);
+          g.fillStyle(0xb06af0, 0.22 * fa).fillCircle(x, y, r * pool * 0.7);
+          g.lineStyle(2.5, 0xd8a8ff, 0.8 * fa).strokeCircle(x, y, r * pool);
+          if (k < 0.65) {
+            for (let i = 0; i < 22; i++) {
+              const an = f.seed + i * 2.39, d = r * 0.95 * Math.sqrt((i * 0.618) % 1);
+              const gx = x + Math.cos(an) * d, gy = y + Math.sin(an) * d;
+              const ph = ((k * 2.6 + i * 0.11) % 1), fy = gy - 150 * (1 - ph);
+              g.lineStyle(3, i % 2 ? 0xa05ae8 : 0xc890ff, 0.85 * (1 - k)).lineBetween(gx, fy - 18, gx, fy);
+              if (ph > 0.9) g.lineStyle(1.5, 0xe8d0ff, 0.7).strokeEllipse(gx, gy, 12, 5);
+            }
+          }
+          break;
+        }
+        case 'mourningflag': {
+          // Bạch Đồng Tử: a white mourning flag is planted and an orange-red ring bursts out
+          const R = r * (0.35 + 0.65 * Math.min(1, k * 2.2));
+          g.lineStyle(4, 0xff7a2a, 0.75 * a).strokeCircle(x, y, R);
+          g.lineStyle(2, 0xff3a1a, 0.6 * a).strokeCircle(x, y, R * 0.82);
+          g.fillStyle(0xff6a2a, 0.16 * a).fillCircle(x, y, R);
+          const drop = Math.min(1, k * 4), fy = y - 8 - 26 * (1 - drop);
+          g.fillStyle(0x3a2a20, a).fillRect(x - 1.5, fy - 40, 3, 40);
+          const wv = Math.sin(f.t * 12) * 2;
+          g.fillStyle(0xf8f8f8, a).fillPoints([{ x: x + 1.5, y: fy - 40 }, { x: x + 22, y: fy - 38 + wv }, { x: x + 19, y: fy - 28 + wv }, { x: x + 22, y: fy - 18 + wv }, { x: x + 1.5, y: fy - 20 }] as any, true);
+          g.lineStyle(1, 0x909090, 0.7 * a).lineBetween(x + 4, fy - 34, x + 18, fy - 33 + wv).lineBetween(x + 4, fy - 26, x + 17, fy - 25 + wv);
+          break;
+        }
+        case 'meteorfall': {
+          // Hoang: a meteor streaks down from the sky onto the marked ground
+          const ph = Math.min(1, k), e = ph * ph, mx = x + 120 * (1 - e), my = y - 300 * (1 - e) - 6;
+          g.lineStyle(2, 0xb070ff, 0.55).strokeEllipse(x, y, r * 2 * (0.5 + 0.5 * ph), r * 1.4 * (0.5 + 0.5 * ph));
+          g.fillStyle(0x2a1a5a, 0.3 * ph).fillEllipse(x, y, r * 1.8, r * 1.2);
+          for (let i = 1; i <= 6; i++) g.fillStyle(i % 2 ? 0xffb04a : 0xff6a2a, 0.5 * (1 - i / 7)).fillCircle(mx + 20 * i * (1 - e) + i * 3, my - 50 * i * (1 - e) - i * 4, 10 - i);
+          g.fillStyle(0xffe0a0, 0.45).fillCircle(mx, my, 13);
+          g.fillStyle(0x6a4a8a, 1).fillCircle(mx, my, 8);
+          g.fillStyle(0xffd070, 0.95).fillCircle(mx - 2, my - 2, 4);
+          break;
+        }
       }
     }
     this.list = this.list.filter((f) => f.t < f.dur);
+  }
+  /** A small six-sided die seen from above, rotated by `rot`, with pips for `n`. */
+  private die(g: Phaser.GameObjects.Graphics, cx: number, cy: number, sz: number, rot: number, col: number, edge: number, n: number, alpha: number) {
+    const h = sz / 2, c = Math.cos(rot), s = Math.sin(rot);
+    const P = (px: number, py: number) => ({ x: cx + px * c - py * s, y: cy + px * s + py * c });
+    g.fillStyle(0x000000, 0.25 * alpha).fillEllipse(cx, cy + sz * 0.75, sz * 1.2, sz * 0.4);
+    g.fillStyle(col, alpha).fillPoints([P(-h, -h), P(h, -h), P(h, h), P(-h, h)] as any, true);
+    g.lineStyle(2, edge, alpha).strokePoints([P(-h, -h), P(h, -h), P(h, h), P(-h, h), P(-h, -h)] as any, false);
+    const o = h * 0.52, pos: Record<number, number[][]> = { 1: [[0, 0]], 2: [[-o, -o], [o, o]], 3: [[-o, -o], [0, 0], [o, o]], 4: [[-o, -o], [o, -o], [-o, o], [o, o]], 5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]], 6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]] };
+    for (const [dx, dy] of pos[Math.max(1, Math.min(6, n))]) { const q = P(dx, dy); g.fillStyle(0xffffff, alpha).fillCircle(q.x, q.y, 1.9); }
+  }
+
+  /** A pale moth with flapping wings. */
+  private moth(g: Phaser.GameObjects.Graphics, x: number, y: number, s: number, ph: number, alpha: number) {
+    const fl = 0.35 + 0.65 * Math.abs(Math.sin(ph)), w = 5.5 * s * fl;
+    g.fillStyle(0xf6f6ee, alpha).fillEllipse(x - w * 0.8, y - 1.5 * s, w * 1.6, 6 * s).fillEllipse(x + w * 0.8, y - 1.5 * s, w * 1.6, 6 * s);
+    g.fillStyle(0xdcdccc, alpha).fillEllipse(x - w * 0.6, y + 2 * s, w, 3.6 * s).fillEllipse(x + w * 0.6, y + 2 * s, w, 3.6 * s);
+    g.fillStyle(0x6a6a58, alpha).fillEllipse(x, y, 1.8 * s, 7 * s);
   }
 }
