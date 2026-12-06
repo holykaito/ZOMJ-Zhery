@@ -199,6 +199,9 @@ export async function poll2(deck: string[], lv: number[], level: number, search:
   if (r.waiting) return null;
   return fill2v2(r);
 }
+export interface PlayerFound { name: string; level: number; rating: number; self: boolean; searching: boolean }
+export const lookup = (name: string): Promise<PlayerFound | null> =>
+  cloud.api('/rest/v1/rpc/pvp2_lookup', { method: 'POST', body: JSON.stringify({ p_name: name }) });
 export const leave2 = () => cloud.api('/rest/v1/rpc/pvp2_leave', { method: 'POST', body: '{}' }).catch(() => {});
 export const report2 = (id: string, winner: number, reason = ''): Promise<{ settled: boolean; delta?: number; solo?: boolean; void?: boolean }> =>
   cloud.api('/rest/v1/rpc/pvp2_report', { method: 'POST', body: JSON.stringify({ p_match: id, p_winner: winner, p_reason: reason }) });

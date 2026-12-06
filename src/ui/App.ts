@@ -126,7 +126,7 @@ export class App {
       if (el.dataset?.action === 'adm-ce-chk') { this.admin.setChk(el.dataset.path!, el.dataset.v!, el.checked); return; }
       if (el.dataset?.action === 'adm-ce') { this.admin.setCe(el.dataset.path!, el.value); return; }
       if (el.dataset?.action === 'acc-p') { this.acc.p = el.value; return; }
-      if (el.dataset?.action === 'pvp-partner') { this.pvPartner = el.value.toLowerCase().trim(); return; }
+      if (el.dataset?.action === 'pvp-partner') { this.pvPartner = el.value.toLowerCase().trim(); this.pvFound = null; return; }
       if (el.dataset?.action !== 'search') return;
       this.filt.q = el.value;
       this.refreshGrid();
@@ -1261,6 +1261,7 @@ export class App {
   private pvTab: 'solo' | 'duo' = 'solo';
   private pvPartner = '';
   private pvPByName = false;
+  private pvFound: { state: 'loading' | 'none' | 'ok'; p?: pvp.PlayerFound } | null = null;
 
   private pvpClock() {
     const now = Date.now(), event = pvpSchedule(now);
@@ -1325,12 +1326,12 @@ export class App {
       <div class="seg pvp-tabs" role="tablist"><button type="button" class="${this.pvTab === 'solo' ? 'on' : ''}" data-action="pvp-tab" data-t="solo" ${pv.phase === 'idle' ? '' : 'disabled'}>Đánh đơn</button><button type="button" class="${this.pvTab === 'duo' ? 'on' : ''}" data-action="pvp-tab" data-t="duo" ${pv.phase === 'idle' ? '' : 'disabled'}>Đánh đôi</button></div>
       ${this.pvTab === 'duo' ? `<div class="panel"><b>Đánh đôi 2 vs 2</b><div class="muted small">Hai người một phe dùng chung đền và khu vực; thẻ và quỷ hỏa riêng. Máu đền = tổng máu theo cấp của hai người. Thiếu người sẽ được AI bù vào.</div>
         <div class="seg"><button type="button" class="${this.pvPByName ? '' : 'on'}" data-action="pvp-pmode" data-m="rand" ${pv.phase === 'idle' ? '' : 'disabled'}>Đồng đội ngẫu nhiên</button><button type="button" class="${this.pvPByName ? 'on' : ''}" data-action="pvp-pmode" data-m="name" ${pv.phase === 'idle' ? '' : 'disabled'}>Tìm theo tên</button></div>
-        ${this.pvPByName ? `<input class="search" type="text" autocapitalize="none" maxlength="16" placeholder="Tên người chơi (bạn bè cũng phải nhập tên bạn)" value="${esc(this.pvPartner)}" data-action="pvp-partner" ${pv.phase === 'idle' ? '' : 'disabled'}/>` : ''}</div>` : ''}
+        ${this.pvPByName && pv.phase === 'idle' ? `<div class="row"><input class="search grow" type="text" autocapitalize="none" maxlength="16" placeholder="Tên người chơi" value="${esc(this.pvPartner)}" data-action="pvp-partner"/><button class="btn sm" data-action="pvp-lookup"><span>Tìm</span></button></div>${this.pvpFoundHtml()}` : ''}</div>` : ''}
       <div class="panel"><b>Bộ bài: ${esc(deck.name)}</b>
         <div class="seg pvp-deck-picker" role="group" aria-label="Chọn bộ bài PvP">${d.decks.map((_deck, i) => `<button type="button" class="${i === d.activeDeck ? 'on' : ''}" data-action="pvp-deck" data-i="${i}" aria-label="Bộ bài ${i + 1}" aria-pressed="${i === d.activeDeck}" ${pv.phase === 'idle' ? '' : 'disabled'}>${i + 1}</button>`).join('')}</div>
         <div class="deck-grid pvp-deck">${deck.cards.map((id) => `<div class="slotwrap">${this.cardTile(id, { action: 'detail', showName: true })}</div>`).join('')}</div>
       </div>
-      ${pv.phase === 'idle' ? '<button class="btn primary" data-action="pvp-find"><span>Tìm đối thủ</span></button>'
+      ${pv.phase === 'idle' ? (this.pvTab === 'duo' && this.pvPByName ? '' : `<button class="btn primary" data-action="pvp-find"><span>${this.pvTab === 'duo' ? 'Tìm đồng đội &amp; đối thủ' : 'Tìm đối thủ'}</span></button>`)
         : pv.phase === 'search' && this.pvTab === 'duo' ? `<div class="panel center"><b>${this.pvPByName ? `Đang chờ ${esc(this.pvPartner)} cũng tìm tên bạn` : 'Đang ghép đồng đội và đối thủ'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
         : pv.phase === 'search' ? `<div class="panel center"><b>${secs < 10 ? 'Tìm người chơi cùng trình độ' : secs < 20 ? 'Đang mở rộng ghép trận' : 'Tìm người chơi hoặc AI'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
         : `<div class="panel center"><b>Đã tìm thấy: ${esc(pv.opp ?? '')}</b></div>`}
@@ -1386,6 +1387,31 @@ export class App {
       this.pvTimer = window.setTimeout(tick, 2000);
     };
     void tick();
+  }
+
+  private pvpFoundHtml() {
+    const f = this.pvFound;
+    if (!f) return '';
+    if (f.state === 'loading') return '<div class="muted small">Đang tìm…</div>';
+    if (f.state === 'none' || !f.p) return '<div class="muted small">Không tìm thấy người chơi này.</div>';
+    const p = f.p;
+    return `<div class="panel"><div class="row between"><span><b>${esc(p.name)}</b><small class="muted"> · cấp ${p.level} · ${p.rating} điểm${p.searching ? ' · đang tìm trận' : ''}</small></span>
+      ${p.self ? '<span class="muted small">Đây là bạn</span>' : '<button class="btn primary sm" data-action="pvp-coop"><span>Hợp tác</span></button>'}</div>
+      ${p.self ? '' : '<div class="muted small">Sau khi bấm Hợp tác, người kia cũng cần tìm tên bạn rồi bấm Hợp tác.</div>'}</div>`;
+  }
+
+  private async pvpLookup() {
+    const name = this.pvPartner;
+    if (!name) { this.pvFound = null; this.pv.msg = 'Hãy nhập tên người chơi.'; this.rerender(); return; }
+    this.pv.msg = '';
+    this.pvFound = { state: 'loading' };
+    this.rerender();
+    try {
+      const p = await pvp.lookup(name);
+      if (this.pvPartner !== name) return;
+      this.pvFound = p ? { state: 'ok', p } : { state: 'none' };
+    } catch { this.pvFound = { state: 'none' }; this.pv.msg = 'Không tìm được lúc này (có thể chưa chạy SQL phase15 mới).'; }
+    if (this.screen === 'pvp') this.rerender();
   }
 
   private pvpFind2() {
@@ -1869,6 +1895,8 @@ export class App {
       }
       case 'notice-ok': cloud.clearNotices(); return;
       case 'pvp-find': if (this.pvTab === 'duo') this.pvpFind2(); else this.pvpFind(); return;
+      case 'pvp-lookup': void this.pvpLookup(); return;
+      case 'pvp-coop': if (this.pvFound?.p && !this.pvFound.p.self) { this.pvPartner = this.pvFound.p.name.toLowerCase(); this.pvpFind2(); } return;
       case 'pvp-tab': if (this.pv.phase === 'idle') { this.pvTab = el.dataset.t === 'duo' ? 'duo' : 'solo'; this.rerender(); } return;
       case 'pvp-pmode': if (this.pv.phase === 'idle') { this.pvPByName = el.dataset.m === 'name'; this.rerender(); } return;
       case 'pvp-mission': if (this.screen === 'pvp') void this.receivePvpMission(el.dataset.id as PvpMissionId); return;
