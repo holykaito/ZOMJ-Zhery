@@ -88,7 +88,7 @@
       "description": "Cứ {rage_stacks.interval} giây tích 1 tầng Say rượu (tối đa {rage_stacks.maxStacks}), mỗi tầng +{rage_stacks.perStack%} sát thương. Đủ {rage_stacks.maxStacks} tầng: hút máu {rage_stacks.lifesteal%} sát thương gây ra."
     },
     "tymoc": {
-      "description": "Khi hạ gục mục tiêu, gây nổ {kill_explode.radius} ô bằng {kill_explode.pct%} sát thương đòn đó."
+      "description": "Khi hạ gục mục tiêu, gây nổ {kill_explode.radius} ô bằng {kill_explode.pct%} sát thương đòn đó. Mỗi kẻ địch trong {crowd_weaken.radius} ô xung quanh làm sát thương giảm {crowd_weaken.per%} (tối đa {crowd_weaken.cap%})."
     },
     "hoangxuyen": {
       "description": "Đòn đánh nuốt mọi hiệu ứng có lợi của mục tiêu, kể cả khiên và dây liên kết. Mỗi hiệu ứng bị nuốt +{devour_buffs.perBuff%} sát thương đòn đó."

@@ -62,7 +62,7 @@ export const CARDS: CardDef[] = [
     short: 'Quỷ đỏ chắn đòn.',
     description: 'Không có kỹ năng đặc biệt.',
     color: 0xd9433a, accent: 0xffd2a0, glyph: '赤', shape: 'oni',
-    unit: unit({ hp: 360, damage: 45, hitSpeed: 1.4, speed: MED, count: 2, radius: 0.45, mass: 5 }),
+    unit: unit({ hp: 360, damage: 45, hitSpeed: 1.4, speed: MED, count: 2, radius: 0.45, mass: 5 , deployTime: 0.25}),
     skills: [], role: ['tank'],
   },
   {
@@ -70,7 +70,7 @@ export const CARDS: CardDef[] = [
     short: 'Quỷ xanh lục đánh nhanh.',
     description: 'Không có kỹ năng đặc biệt.',
     color: 0x3fa34d, accent: 0xe8ffd0, glyph: '緑', shape: 'oni',
-    unit: unit({ hp: 210, damage: 34, hitSpeed: 0.8, firstHitDelay: 0.25, speed: FAST, count: 2, radius: 0.38 }),
+    unit: unit({ hp: 210, damage: 34, hitSpeed: 0.8, firstHitDelay: 0.25, speed: FAST, count: 2, radius: 0.38 , deployTime: 0.25}),
     skills: [], role: ['dps'],
   },
   {
@@ -78,7 +78,7 @@ export const CARDS: CardDef[] = [
     short: 'Mỗi đòn là sóng âm quanh mình.',
     description: 'Không có kỹ năng đặc biệt.',
     color: 0xe0b12f, accent: 0xfff3c4, glyph: '金', shape: 'oni',
-    unit: unit({ hp: 250, damage: 36, hitSpeed: 1.5, range: 1.2, aoeRadius: 1.6, attackShape: 'self', count: 2, radius: 0.42 }),
+    unit: unit({ hp: 250, damage: 36, hitSpeed: 1.5, range: 1.2, aoeRadius: 1.6, attackShape: 'self', count: 2, radius: 0.42 , deployTime: 0.25}),
     skills: [sk('fx_sonic')], role: ['support'],
   },
   {
@@ -86,7 +86,7 @@ export const CARDS: CardDef[] = [
     short: 'Quỷ lam ném lửa ma.',
     description: 'Không có kỹ năng đặc biệt.',
     color: 0x3b6fd8, accent: 0xcfe0ff, glyph: '青', shape: 'oni',
-    unit: unit({ hp: 140, damage: 35, hitSpeed: 1.2, range: 4.5, projectileSpeed: 9, targetLayers: GROUND_AIR, count: 2, radius: 0.36 }),
+    unit: unit({ hp: 140, damage: 35, hitSpeed: 1.2, range: 4.5, projectileSpeed: 9, targetLayers: GROUND_AIR, count: 2, radius: 0.36 , deployTime: 0.25}),
     skills: [], role: ['ranged'],
   },
   {
@@ -154,7 +154,7 @@ export const CARDS: CardDef[] = [
     short: 'Định kỳ hóa đá kẻ địch quanh mình.',
     description: 'Mỗi 7 giây choáng kẻ địch trong 2.5 ô trong 1.2 giây.',
     color: 0xa39a86, accent: 0x6b5a3a, glyph: '俑', shape: 'giant',
-    unit: unit({ hp: 2900, damage: 110, hitSpeed: 1.6, speed: SLOW, targets: BUILDINGS, sight: 99, radius: 0.65, mass: 12 }),
+    unit: unit({ hp: 2900, damage: 110, hitSpeed: 1.6, speed: SLOW, targets: BUILDINGS, sight: 99, radius: 0.65, mass: 12 , deployTime: 2}),
     skills: [sk('petrify_pulse', { interval: 7, radius: 2.5, duration: 1.2 })], role: ['tank', 'siege'],
   },
   {
@@ -252,16 +252,16 @@ export const CARDS: CardDef[] = [
     short: 'Say rượu tăng sát thương, đủ tầng thì hút máu.',
     description: 'Cứ 5 giây tích 1 tầng Say rượu (tối đa 4), mỗi tầng +30% sát thương. Đủ 4 tầng: hút máu 25% sát thương gây ra.',
     color: 0xb3262e, accent: 0xffd27a, glyph: '酒', shape: 'giant',
-    unit: unit({ hp: 1740, damage: 140, hitSpeed: 1.5, aoeRadius: 1, attackShape: 'splash', speed: MED, radius: 0.6, mass: 10 }),
+    unit: unit({ hp: 1740, damage: 140, hitSpeed: 1.5, aoeRadius: 1, attackShape: 'splash', speed: MED, radius: 0.6, mass: 10 , deployTime: 1.5}),
     skills: [sk('rage_stacks', { interval: 5, maxStacks: 4, perStack: 0.3, lifesteal: 0.25 })], role: ['tank', 'dps'],
   },
   {
     id: 'tymoc', name: 'Tỳ Mộc Đồng Tử', rarity: 'SSR', type: 'shikigami', cost: 4,
     short: 'Đòn đơn cực mạnh, hạ gục thì nổ lan.',
-    description: 'Khi hạ gục mục tiêu, gây nổ 2.5 ô bằng 100% sát thương đòn đó.',
+    description: 'Khi hạ gục mục tiêu, gây nổ 2.5 ô bằng 100% sát thương đòn đó. Mỗi kẻ địch trong 2.5 ô xung quanh làm sát thương của Tỳ Mộc Đồng Tử giảm 3% (tối đa 30%).',
     color: 0x8f1f5a, accent: 0xff9a3c, glyph: '茨', shape: 'oni',
-    unit: unit({ hp: 950, damage: 240, hitSpeed: 1.8, firstHitDelay: 0.5, range: 1.2, radius: 0.5, mass: 7 }),
-    skills: [sk('kill_explode', { radius: 2.5, pct: 1 })], role: ['dps'],
+    unit: unit({ hp: 950, damage: 240, hitSpeed: 1.8, firstHitDelay: 0.5, range: 1.2, radius: 0.5, mass: 7 , deployTime: 1.5}),
+    skills: [sk('kill_explode', { radius: 2.5, pct: 1 }), sk('crowd_weaken', { radius: 2.5, per: 0.03, cap: 0.3 })], role: ['dps'],
   },
   {
     id: 'hoangxuyen', name: 'Hoang Xuyên Chủ', rarity: 'SSR', type: 'shikigami', cost: 4,
@@ -292,7 +292,7 @@ export const CARDS: CardDef[] = [
     short: 'Luân phiên đòn sét choáng và đòn hồi máu bản thân.',
     description: 'Đòn lẻ gây choáng 1.5 giây. Đòn chẵn hồi 135 máu cho bản thân.',
     color: 0xc9a35a, accent: 0x6b3fa0, glyph: '仏', shape: 'giant',
-    unit: unit({ hp: 2730, damage: 95, hitSpeed: 1.6, speed: SLOW, radius: 0.65, mass: 12 }),
+    unit: unit({ hp: 2730, damage: 95, hitSpeed: 1.6, speed: SLOW, radius: 0.65, mass: 12 , deployTime: 2}),
     skills: [sk('dual_face', { stun: 1.5, heal: 135 })], role: ['tank', 'support'],
   },
   {
@@ -585,7 +585,7 @@ export const CARDS: CardDef[] = [
     short: 'Tiểu quỷ phóng ma trơi tím, mạnh nhờ số đông.',
     description: 'Từng con yếu ớt, sức mạnh nằm ở số đông.',
     color: 0x6b5a48, accent: 0xd9c27a, glyph: '盗', shape: 'oni',
-    unit: unit({ hp: 120, damage: 28, hitSpeed: 1.2, range: 2, projectileSpeed: 10, targetLayers: GROUND_AIR, count: 10, radius: 0.3, mass: 1.5 }),
+    unit: unit({ hp: 120, damage: 28, hitSpeed: 1.2, range: 2, projectileSpeed: 10, targetLayers: GROUND_AIR, count: 10, radius: 0.3, mass: 1.5 , deployTime: 0.25}),
     skills: [], role: ['swarm', 'ranged'],
   },
   {
@@ -665,7 +665,7 @@ export const CARDS: CardDef[] = [
     short: 'Khi tử trận để lại cây trúc: lần sau triệu hồi tại cây trúc thì ra sân ngay, không chờ.',
     description: 'Khi tử trận để lại một cây trúc tại chỗ (tối đa 4 cây mỗi bên). Lần triệu hồi Vạn Niên Trúc sau đó có thể đặt lên cây trúc này và không phải chờ triệu hồi.',
     color: 0x6aa84a, accent: 0xe8f0b0, glyph: '竹', shape: 'monk',
-    unit: unit({ hp: 600, damage: 67, hitSpeed: 0.8, range: 0.6, speed: 1.5, radius: 0.4 }),
+    unit: unit({ hp: 600, damage: 67, hitSpeed: 0.8, range: 0.6, speed: 1.5, radius: 0.4 , deployTime: 0.5}),
     skills: [sk('bamboo_mark', { max: 4 })], role: ['dps'],
   },
   {
@@ -699,7 +699,7 @@ export const CARDS: CardDef[] = [
     short: 'Khi tử trận tạo khiên cho đồng minh xung quanh.',
     description: 'Khi tử trận, tạo khiên chặn 150 sát thương trong 6 giây cho thức thần đồng minh trong 3 ô.',
     color: 0x5a8ad8, accent: 0xd8f0ff, glyph: '童', shape: 'spirit',
-    unit: unit({ hp: 480, damage: 42, hitSpeed: 1.1, range: 0.7, movement: 'air', targetLayers: GROUND_AIR, radius: 0.38, mass: 2 }),
+    unit: unit({ hp: 480, damage: 42, hitSpeed: 1.1, range: 0.7, movement: 'air', targetLayers: GROUND_AIR, radius: 0.38, mass: 2 , deployTime: 0.5}),
     skills: [sk('death_shield', { radius: 3, amount: 150, duration: 6 })], role: ['air', 'support'],
   },
   {
@@ -707,7 +707,7 @@ export const CARDS: CardDef[] = [
     short: 'Định kỳ hiến 20% máu bản thân để hồi máu đồng minh xung quanh.',
     description: 'Mỗi 5 giây, nếu có đồng minh bị thương trong 3 ô, tự mất 20% máu tối đa và hồi đúng lượng đó cho từng thức thần đồng minh xung quanh.',
     color: 0xff8ab0, accent: 0xffe0ec, glyph: '女', shape: 'spirit',
-    unit: unit({ hp: 560, damage: 32, hitSpeed: 1.2, range: 0.7, movement: 'air', targetLayers: GROUND_AIR, radius: 0.38, mass: 2 }),
+    unit: unit({ hp: 560, damage: 32, hitSpeed: 1.2, range: 0.7, movement: 'air', targetLayers: GROUND_AIR, radius: 0.38, mass: 2 , deployTime: 0.5}),
     skills: [sk('blood_heal', { interval: 5, pct: 0.2, radius: 3, ratio: 1 })], role: ['air', 'support'],
   },
   {
@@ -757,7 +757,7 @@ export const CARDS: CardDef[] = [
     short: 'Đèn lồng quỷ chạm địch là tự nổ.',
     description: 'Khi chạm kẻ địch sẽ tự phát nổ, gây sát thương cho mọi kẻ địch trong 1.5 ô.',
     color: 0xff9a3a, accent: 0xfff0a0, glyph: '灯', shape: 'spirit',
-    unit: unit({ hp: 280, damage: 215, hitSpeed: 1, firstHitDelay: 0.1, range: 1.3, speed: FAST, targetLayers: GROUND_AIR, count: 2, radius: 0.38, mass: 2 }),
+    unit: unit({ hp: 280, damage: 215, hitSpeed: 1, firstHitDelay: 0.1, range: 1.3, speed: FAST, targetLayers: GROUND_AIR, count: 2, radius: 0.38, mass: 2 , deployTime: 0.5}),
     skills: [sk('kamikaze', { radius: 1.5, leap: 0.25 })], role: ['swarm', 'aoe'],
   },
   {
@@ -773,7 +773,7 @@ export const CARDS: CardDef[] = [
     short: 'Giảm 80% sát thương từ đạn của thức thần và đại linh.',
     description: 'Giảm 80% sát thương tầm xa dạng vật thể (đạn, tên, bom...) của thức thần và đại linh. Phép thuật và đền vẫn gây sát thương bình thường.',
     color: 0xc84a4a, accent: 0xf4e6c0, glyph: '傘', shape: 'spirit',
-    unit: unit({ hp: 380, damage: 48, hitSpeed: 1.1, count: 2, radius: 0.38, mass: 3 }),
+    unit: unit({ hp: 380, damage: 48, hitSpeed: 1.1, count: 2, radius: 0.38, mass: 3 , deployTime: 0.25}),
     skills: [sk('projectile_immune')], role: ['swarm'],
   },
   {
@@ -781,7 +781,7 @@ export const CARDS: CardDef[] = [
     short: 'Vách chắn để đỡ đòn, sát thương rất thấp.',
     description: 'Không có kỹ năng đặc biệt.',
     color: 0x9a8a6a, accent: 0x5a4a3a, glyph: '壁', shape: 'giant',
-    unit: unit({ hp: 1100, damage: 23, hitSpeed: 1.2, targets: BUILDINGS, sight: 99, speed: 0.9, count: 2, radius: 0.5, mass: 8 }),
+    unit: unit({ hp: 1100, damage: 23, hitSpeed: 1.2, targets: BUILDINGS, sight: 99, speed: 0.9, count: 2, radius: 0.5, mass: 8 , deployTime: 0.25}),
     skills: [], role: ['tank'],
   },
   {
@@ -933,7 +933,7 @@ export const CARDS: CardDef[] = [
     short: 'Cận chiến mạnh, nhanh. Sau khi hạ gục, đòn kế tiếp lao tới mục tiêu và chém thêm 1 lần.',
     description: 'Sau khi tiêu diệt một đơn vị, đòn đánh kế tiếp lao thẳng tới mục tiêu trong 4 ô rồi chém thêm một nhát nữa.',
     color: 0xc0405a, accent: 0xffd6de, glyph: '刀', shape: 'lady',
-    unit: unit({ hp: 900, damage: 108, hitSpeed: 0.9, speed: FAST, radius: 0.45, mass: 5 }),
+    unit: unit({ hp: 900, damage: 108, hitSpeed: 0.9, speed: FAST, radius: 0.45, mass: 5 , deployTime: 0.75}),
     skills: [sk('blade_dash', { reach: 4 })], role: ['dps'],
   },
   {
@@ -949,7 +949,7 @@ export const CARDS: CardDef[] = [
     short: 'Khi ra sân gây Hỗn loạn 3 giây cho thức thần địch trong vùng; đòn đánh có xác suất gây Hỗn loạn.',
     description: 'Khi ra sân, thức thần địch trong 3 ô bị Hỗn loạn 3 giây. Mỗi đòn đánh có 25% cơ hội gây Hỗn loạn 3 giây.',
     color: 0xb06ae0, accent: 0xffe27a, glyph: '狂', shape: 'monk',
-    unit: unit({ hp: 560, damage: 46, hitSpeed: 1.2, range: 3.5, projectileSpeed: 10, radius: 0.42 }),
+    unit: unit({ hp: 560, damage: 46, hitSpeed: 1.2, range: 3.5, projectileSpeed: 10, radius: 0.42 , deployTime: 0.25}),
     skills: [sk('chaos_caster', { radius: 3, duration: 3, chance: 0.25 })], role: ['ranged', 'support'],
   },
   {
@@ -966,7 +966,7 @@ export const CARDS: CardDef[] = [
     short: 'Triệu 2 Xà Ma, mỗi Xà Ma mới +5% ATK (tối đa 8 tầng, không mất). Đủ 4 tầng: cường hóa vĩnh viễn, đòn đánh nổ tím diện rộng, hút máu, miễn 25% sát thương.',
     description: 'Khi xuất trận triệu hồi 2 Xà Ma. Thức thần đồng minh tử trận trong 4.5 ô hóa thành Xà Ma (tối đa 8). Mỗi lần thêm Xà Ma, tích 1 tầng buff (tối đa 8), mỗi tầng +5% ATK và không biến mất theo thời gian. Đủ 4 tầng thì cường hóa vĩnh viễn: đòn đánh gây nổ tím trong vùng rộng và hút máu, bản thân và các Xà Ma miễn 25% sát thương. Khi nhận sát thương chí tử, tiêu hao một Xà Ma để hồi 20% máu tối đa.',
     color: 0x5a2a7a, accent: 0xb04aff, glyph: '蛇', shape: 'giant',
-    unit: unit({ hp: 2700, damage: 85, hitSpeed: 1.4, speed: MED, range: 3.5, projectileSpeed: 10, targetLayers: GROUND_AIR, radius: 0.62, mass: 12 }),
+    unit: unit({ hp: 2700, damage: 85, hitSpeed: 1.4, speed: MED, range: 3.5, projectileSpeed: 10, targetLayers: GROUND_AIR, radius: 0.62, mass: 12 , deployTime: 2}),
     skills: [sk('serpent_lord', { spawn: 2, radius: 4.5, cap: 8, atk: 0.05, empower: 4, dr: 0.25, blastR: 2.6, blastMul: 0.55, steal: 0.3, heal: 0.2 })], role: ['tank', 'dps'],
   },
   // ------------------------------------------------------------------ batch 6: Bách Quỷ (no art yet, placeholder sprites)
@@ -999,7 +999,7 @@ export const CARDS: CardDef[] = [
     short: 'Cận chiến, chỉ đánh Đại linh và Đền. Khi ra sân gây Câm lặng xung quanh. Sau 3 giây chạy sẽ xung kích: hất văng và câm lặng thức thần địch trên đường.',
     description: 'Khi triệu hồi gây Câm lặng 3.5 giây cho kẻ địch xung quanh. Sau 3 giây di chuyển vào trạng thái xung kích: +100% tốc chạy; lần tấn công đầu tiên gây 150% sát thương rồi kết thúc xung kích. Khi đang xung kích mà va vào thức thần địch sẽ hất chúng ra một chút và gây Câm lặng 3.5 giây.',
     color: 0x7a4a8a, accent: 0xffd0a0, glyph: '孟', shape: 'lady',
-    unit: unit({ hp: 900, damage: 92, hitSpeed: 1.5, speed: MED, targets: BUILDINGS, buildingMul: 1.5, radius: 0.45, mass: 6 }),
+    unit: unit({ hp: 900, damage: 92, hitSpeed: 1.5, speed: MED, targets: BUILDINGS, buildingMul: 1.5, radius: 0.45, mass: 6 , deployTime: 0.25}),
     skills: [sk('charge_rush', { radius: 2.5, mute: 3.5, delay: 3, speed: 1, mul: 1.5, knock: 1 })], role: ['siege'],
   },
   {
@@ -1023,7 +1023,7 @@ export const CARDS: CardDef[] = [
     short: 'Tầm gần 2, đánh trên không. Gắn ấn linh hồn lửa giảm 20% tốc đánh; mục tiêu có ấn chết thì nhận 1 quỷ hỏa.',
     description: 'Đòn đánh gắn ấn linh hồn lửa lên thức thần địch trong 6 giây, giảm 20% tốc đánh. Mục tiêu mang ấn tử vong thì phe của Cổ Lung Hỏa nhận 1 quỷ hỏa.',
     color: 0x5a8ae0, accent: 0xd0e8ff, glyph: '籠', shape: 'spirit',
-    unit: unit({ hp: 480, damage: 30, hitSpeed: 1.1, range: 2, targetLayers: GROUND_AIR, radius: 0.4 }),
+    unit: unit({ hp: 600, damage: 30, hitSpeed: 1.1, range: 2, targetLayers: GROUND_AIR, radius: 0.4 }),
     skills: [sk('soul_flame', { slow: 0.2, duration: 6 })], role: ['tank', 'support'],
   },
   {
@@ -1039,7 +1039,7 @@ export const CARDS: CardDef[] = [
     short: 'Cận chiến chống chịu, phóng ma chú ra vùng quanh mình. Địch hồi quỷ hỏa chậm 25%; cứ 3 thẻ địch dùng, thẻ kế +1 quỷ hỏa. Bị đánh: 25% câm lặng kẻ tấn công 2 giây.',
     description: 'Khi có mặt trên chiến trường, phe đối thủ giảm 25% tốc độ hồi quỷ hỏa. Cứ mỗi 3 thẻ đối thủ sử dụng, thẻ tiếp theo +1 quỷ hỏa yêu cầu. Khi bị tấn công, kẻ tấn công có 25% bị Câm lặng 2 giây (mỗi mục tiêu hồi 3 giây).',
     color: 0xd8c8a0, accent: 0xff5a5a, glyph: '言', shape: 'giant',
-    unit: unit({ hp: 1500, damage: 72, hitSpeed: 1.3, speed: SLOW, attackShape: 'self', aoeRadius: 1.7, radius: 0.55, mass: 9 }),
+    unit: unit({ hp: 1500, damage: 72, hitSpeed: 1.3, speed: SLOW, attackShape: 'self', aoeRadius: 1.7, radius: 0.55, mass: 9 , deployTime: 1.5}),
     skills: [sk('elixir_tax', { regen: 0.25, every: 3, add: 1 }), sk('word_curse', { chance: 0.25, duration: 2, cooldown: 3 })], role: ['tank'],
   },
   {
@@ -1047,7 +1047,7 @@ export const CARDS: CardDef[] = [
     short: 'Khi ra sân quét sạch mọi hiệu ứng tăng cường (buff, khiên) của thức thần địch xung quanh.',
     description: 'Khi triệu hồi tạo hiệu ứng quét xung quanh, xóa mọi buff và khiên của thức thần địch trong 3.5 ô.',
     color: 0xa08a5a, accent: 0xfff0c0, glyph: '帚', shape: 'spirit',
-    unit: unit({ hp: 300, damage: 28, hitSpeed: 1.0, radius: 0.38, mass: 3 }),
+    unit: unit({ hp: 300, damage: 28, hitSpeed: 1.0, radius: 0.38, mass: 3 , deployTime: 0.25}),
     skills: [sk('sweep_buffs', { radius: 3.5 })], role: ['support'],
   },
   {
@@ -1111,7 +1111,7 @@ export const CARDS: CardDef[] = [
     short: 'Tầm 4, trên không, bơi được. Mỗi 4s (lần đầu 2s) tạo mưa 2s: đồng minh gỡ hết hiệu ứng xấu (trừ biến hình), địch giảm 20% tốc đánh và chạy.',
     description: 'Sau mỗi 4 giây (lần đầu 2 giây) tạo một vùng mưa quanh bản thân trong 2 giây, hóa giải mọi hiệu ứng bất lợi và khống chế của đồng minh xung quanh (trừ biến hình). Kẻ địch trong cơn mưa giảm 20% tốc đánh và 20% tốc chạy.',
     color: 0x5a9ae0, accent: 0xd8f0ff, glyph: '舞', shape: 'lady',
-    unit: unit({ hp: 340, damage: 30, hitSpeed: 1.1, range: 4, projectileSpeed: 9, movement: 'water', targetLayers: GROUND_AIR, radius: 0.4 }),
+    unit: unit({ hp: 340, damage: 30, hitSpeed: 1.1, range: 4, projectileSpeed: 9, movement: 'water', targetLayers: GROUND_AIR, radius: 0.4 , deployTime: 0.5}),
     skills: [sk('rain_dance', { first: 2, every: 4, duration: 2, radius: 2.5, slow: 0.2 })], role: ['support'],
   },
   {

@@ -224,6 +224,13 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       addStatus(source, 'mute', s.params.duration, 1, u.id, 'mute');
     },
   },
+  // Tỳ Mộc Đồng Tử: every enemy crowding around it cuts its damage by 3% (max 30%).
+  crowd_weaken: {
+    onBeforeAttack(w, u, s, ctx) {
+      const n = enemiesInRadius(w, u.side, u.x, u.y, s.params.radius, (e) => canTarget(u, e) || e === ctx.target).length;
+      ctx.damage *= 1 - Math.min(s.params.cap, n * s.params.per);
+    },
+  },
   // Chổi Thần: sweeping on arrival strips every buff (and shield) from nearby enemy shikigami.
   sweep_buffs: {
     onSpawn(w, u, s) {
