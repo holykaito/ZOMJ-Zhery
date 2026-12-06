@@ -161,7 +161,8 @@ export function generateWave(o: GenOpts): WaveConfig {
   const elite = !boss && (isEliteWave(n) || themes.includes('tinhanh'));
   let budget = (cfg.baseBudget + cfg.budgetAddPerWave * (n - 1)) * budgetMul(n) * (o.budgetMul ?? 1);
   if (boss) budget *= cfg.boss.escortShare;
-  const spawnSecs = Math.round(cfg.spawnSecs[0] + (cfg.spawnSecs[1] - cfg.spawnSecs[0]) * Math.min(1, n / 100));
+  const nbAll = Math.max(1, Math.min(cfg.maxBatches, cfg.minBatches + Math.floor((n - 1) / cfg.batchEveryWaves)));
+  const spawnSecs = (nbAll - 1) * cfg.batchSecs + 2;
   const pincer = themes.includes('gongkim');
   const mainLane = rng.chance(0.5) ? 0 : 1;
   const sideChance = n <= 10 ? 0.12 : 0.3;
@@ -209,18 +210,18 @@ export function generateWave(o: GenOpts): WaveConfig {
     bossId = bossFor(n).id;
     entries.push({ t: 0, id: bossFor(n).card, lane: 0, kind: 'boss', cost: 0 });
   }
-  // schedule: totems first, the boss almost at once, the rest spread over the summoning window
+  // schedule: the wave is released in batches, one every batchSecs; totems and the boss open the first batches
   const rest = entries.filter((e) => e.kind === 'unit' || e.kind === 'elite');
-  let i = 0;
-  const step = rest.length > 1 ? (spawnSecs - 4) / (rest.length - 1) : 0;
+  const nb = Math.max(1, Math.min(cfg.maxBatches, cfg.minBatches + Math.floor((n - 1) / cfg.batchEveryWaves)));
+  const per = Math.max(1, Math.ceil(rest.length / nb));
   const shuffled = rng.shuffle(rest);
-  for (const e of shuffled) {
-    e.t = Math.round((2 + i * step + (rng.next() - 0.5) * Math.min(1.5, step * 0.5)) * 10) / 10;
-    if (e.kind === 'elite') e.t = Math.round(spawnSecs * 0.4 * 10) / 10;
-    i++;
-  }
+  const batch = (k: number) => k * cfg.batchSecs;
+  shuffled.forEach((e, i) => {
+    e.t = Math.round((batch(Math.min(nb - 1, Math.floor(i / per))) + rng.next() * 1.5) * 10) / 10;
+    if (e.kind === 'elite') e.t = Math.round(batch(Math.min(nb - 1, Math.floor(nb * 0.4))) * 10) / 10;
+  });
   if (pincer) for (let j = 0; j + 1 < shuffled.length; j += 2) shuffled[j + 1].t = shuffled[j].t;
-  entries.filter((e) => e.kind === 'totem').forEach((e, k) => { e.t = Math.round((1 + k * 2.5) * 10) / 10; });
+  entries.filter((e) => e.kind === 'totem').forEach((e, k) => { e.t = Math.round((batch(k % nb) + 1) * 10) / 10; });
   for (const e of entries) if (e.kind === 'boss') e.t = 2;
   entries.sort((a, b) => a.t - b.t);
   return {
