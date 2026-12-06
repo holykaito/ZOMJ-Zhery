@@ -12,7 +12,7 @@ import { canDeploy, deployRects } from '../cards/Deploy';
 import { unitCount, spawnList } from '../cards/CardStats';
 import { animatorConfig } from '../animation/SpriteLibrary';
 import {
-  DESKTOP, GAME_W, GAME_H, HUD_Y, ARENA_BOTTOM, ARENA_X, ARENA_Y, ARENA_PX_W, ARENA_PX_H, TILE, sx, sy, wx, wy, inArena, ME, OPP_NAME, FONT, FONT_NUM, FONT_TITLE,
+  DESKTOP, GAME_W, GAME_H, HUD_Y, ARENA_BOTTOM, ARENA_X, ARENA_Y, ARENA_PX_W, ARENA_PX_H, TILE, sx, sy, wx, wy, inArena, ME, ME_PL, OPP_NAME, FONT, FONT_NUM, FONT_TITLE,
 } from '../scenes/layout';
 import { PAL, PALN, woodPanel, lacquerPanel, cardFrame, cardGlow, fireball, elixirBar, plaque, pauseDiamond, infoBox, edgeShade, rarityTag, pillBadge, rarityPill, keycap, mouseIcon } from './hudArt';
 
@@ -470,7 +470,7 @@ export class BattleHUD {
   }
 
   private showGhost(px: number, py: number) {
-    const id = this.world.sides[ME].deck.hand[this.selected];
+    const id = this.world.ps(ME, ME_PL).deck.hand[this.selected];
     if (!id || !inArena(px, py)) {
       this.ghost.setVisible(false);
       return;
@@ -540,7 +540,7 @@ export class BattleHUD {
     const slot = this.selected;
     if (slot < 0) return;
     let { x, y } = this.snap(px, py);
-    const id = this.world.sides[ME].deck.hand[slot];
+    const id = this.world.ps(ME, ME_PL).deck.hand[slot];
     if (id && !canDeploy(this.world, ME, getCard(id), x, y)) {
       const near = this.nearestLegal(getCard(id), x, y, 1.5);
       if (near) ({ x, y } = near);
@@ -577,7 +577,7 @@ export class BattleHUD {
   }
 
   private drawZone() {
-    const id = this.selected >= 0 ? this.world.sides[ME].deck.hand[this.selected] : '';
+    const id = this.selected >= 0 ? this.world.ps(ME, ME_PL).deck.hand[this.selected] : '';
     const def = id ? getCard(id) : null;
     const show = !!def && def.type !== 'spell';
     const isBam = def?.id === 'vannien';
@@ -624,7 +624,7 @@ export class BattleHUD {
   private updateInfo() {
     if (!this.info) return;
     const i = this.selected >= 0 ? this.selected : this.hovered;
-    const id = i >= 0 ? this.world.sides[ME].deck.hand[i] : '';
+    const id = i >= 0 ? this.world.ps(ME, ME_PL).deck.hand[i] : '';
     if (id === this.info.shown) return;
     this.info.shown = id;
     if (!id) {
@@ -654,8 +654,8 @@ export class BattleHUD {
     }
 
     // quỷ hỏa bar
-    const el = w.sides[ME].elixir;
-    const prog = w.elixirProgress(ME);
+    const el = w.ps(ME, ME_PL).elixir;
+    const prog = w.elixirProgress(ME, ME_PL);
     const { x: bx, y: by, w: bw, h: bh } = L.bar;
     const mx = w.maxElixirOf(ME);
     const seg = bw / mx;
@@ -672,7 +672,7 @@ export class BattleHUD {
 
     // cards
     const { cardW: CW, cardH: CH } = L;
-    w.sides[ME].deck.hand.forEach((id, i) => {
+    w.ps(ME, ME_PL).deck.hand.forEach((id, i) => {
       const sl = this.slots[i];
       const def = getCard(id);
       const want = i === this.selected;
@@ -682,7 +682,7 @@ export class BattleHUD {
         this.drawCard(sl, def);
       }
       const cost = w.costOf(0, id);
-      const sealed = w.sides[ME].sealedSlot === i && w.sides[ME].sealedUntil > w.time;
+      const sealed = w.ps(ME, ME_PL).sealedSlot === i && w.ps(ME, ME_PL).sealedUntil > w.time;
       const afford = el >= cost && !sealed;
       sl.dim.clear();
       if (sealed) {
@@ -700,7 +700,7 @@ export class BattleHUD {
       sl.cost.setColor(cost < def.cost ? '#9dffb5' : cost > def.cost ? '#ff8f86' : afford ? '#fff1dc' : '#ffb0a8');
       sl.c.y = sl.baseY + (want ? -14 : 0);
     });
-    const nid = w.sides[ME].deck.next;
+    const nid = w.ps(ME, ME_PL).deck.next;
     if (this.next.cardId !== nid) {
       this.next.cardId = nid;
       const na = this.nextArt();

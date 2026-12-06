@@ -94,16 +94,21 @@ export class World {
   private timers: { at: number; fn: () => void }[] = [];
   later(delay: number, fn: () => void) { this.timers.push({ at: this.time + delay, fn }); }
   sides: [SideState, SideState];
+  /** 2v2: the second player of each team (own deck, hand, quỷ hỏa); null in 1v1 */
+  partner: [SideState, SideState] | null = null;
   rng: Rng;
   private nextId = 1;
   private byId = new Map<number, Unit>();
   private elixirTimer: [number, number] = [0, 0];
+  private partnerTimer: [number, number] = [0, 0];
 
   readonly rules: MatchRules;
   /** game-mode hooks (Vô Tận); null for every normal match */
   ext: WorldExt | null = null;
 
-  constructor(opts: { decks: [string[], string[]]; levels: [Record<string, number>, Record<string, number>]; seed?: number; rules?: MatchRules; towerLevels?: [number | undefined, number | undefined] }) {
+  constructor(opts: { decks: [string[], string[]]; levels: [Record<string, number>, Record<string, number>]; seed?: number; rules?: MatchRules; towerLevels?: [number | undefined, number | undefined];
+    /** 2v2: each team's second player. Shrine HP = sum of both players' level-based HP. */
+    partner?: { decks: [string[], string[]]; levels: [Record<string, number>, Record<string, number>]; towerLevels: [number | undefined, number | undefined] } }) {
     this.rng = new Rng(opts.seed ?? Date.now());
     this.rules = opts.rules ?? {};
     this.timeLeft = this.rules.duration ?? MATCH.duration;
@@ -120,14 +125,26 @@ export class World {
       sealedUntil: 0,
       reviveUsed: false,
     })) as [SideState, SideState];
+    const mkSide = (deck: string[], levels: Record<string, number>): SideState => ({
+      elixir: this.rules?.startElixir ?? MATCH.startElixir, crowns: 0, deck: new DeckCycle(deck, this.rng), levels,
+      cardsPlayed: 0, elixirSpent: 0, cardUses: {}, costMod: {}, sealedSlot: -1, sealedUntil: 0, reviveUsed: false,
+    });
+    if (opts.partner) this.partner = [mkSide(opts.partner.decks[0], opts.partner.levels[0]), mkSide(opts.partner.decks[1], opts.partner.levels[1])];
     for (const side of [0, 1] as const) {
       // Shrines level with their side's deck (average card level), so tower fights keep the same pace at any level.
       const deck = opts.decks[side];
       const lv = opts.towerLevels?.[side] ?? (deck.length ? Math.round(deck.reduce((s, id) => s + (opts.levels[side][id] ?? 1), 0) / deck.length) : 1);
       if (side === 1 && this.rules.noAiTowers) continue;
-      for (const g of TOWER_LAYOUT.guards) this.addTower(side, g.x, side === 0 ? g.y : ARENA.height - g.y, false, lv);
+      let tl = lv, hpMul = 1;
+      if (opts.partner) {
+        // shared shrines: HP is the sum of what each player's level would give; damage uses the average level
+        const l2 = opts.partner.towerLevels[side] ?? lv;
+        tl = Math.max(1, Math.round((lv + l2) / 2));
+        hpMul = (levelMul(lv) + levelMul(l2)) / levelMul(tl);
+      }
+      for (const g of TOWER_LAYOUT.guards) this.addTower(side, g.x, side === 0 ? g.y : ARENA.height - g.y, false, tl, { hpMul });
       const k = TOWER_LAYOUT.king;
-      this.addTower(side, k.x, side === 0 ? k.y : ARENA.height - k.y, true, lv);
+      this.addTower(side, k.x, side === 0 ? k.y : ARENA.height - k.y, true, tl, { hpMul });
     }
     modsInit(this);
   }
@@ -149,6 +166,21 @@ export class World {
     return this.units.filter((u) => u.kind === 'tower' && u.side === side);
   }
   /** Current quỷ hỏa cost of a card for a side (Thám hiểm can shift it by ±1). */
+  /** 2v2: run fn with team `side`'s second player's hand/quỷ hỏa swapped into sides[side] (pl 0 runs fn as is). */
+  asPlayer<T>(side: 0 | 1, pl: number, fn: () => T): T {
+    if (!pl || !this.partner) return fn();
+    this.swapPartner(side);
+    try { return fn(); } finally { this.swapPartner(side); }
+  }
+  private swapPartner(side: 0 | 1) {
+    const a = this.sides[side], b = this.partner![side];
+    for (const k of ['elixir', 'deck', 'levels', 'cardsPlayed', 'elixirSpent', 'cardUses', 'costMod', 'sealedSlot', 'sealedUntil', 'reviveUsed'] as const) {
+      const t = a[k]; (a as any)[k] = b[k]; (b as any)[k] = t;
+    }
+    const tt = this.elixirTimer[side]; this.elixirTimer[side] = this.partnerTimer[side]; this.partnerTimer[side] = tt;
+  }
+  /** the state of one player (pl 1 = the 2v2 partner) */
+  ps(side: 0 | 1, pl: number): SideState { return pl && this.partner ? this.partner[side] : this.sides[side]; }
   costOf(side: number, cardId: string) {
     const base = getCard(cardId).cost;
     const c = Math.max(1, Math.min(10, base + (this.sides[side].costMod[cardId] ?? 0) + (this.taxPending[side] && this.elixirTax(1 - side) ? this.elixirTax(1 - side)!.add : 0)));
@@ -181,11 +213,11 @@ export class World {
   }
 
   /** Vô Tận: `portal` makes a Cổng Quỷ Môn (a shrine that never attacks); `hp` overrides its health. */
-  addTower(side: 0 | 1, x: number, y: number, king: boolean, level = 1, o: { portal?: boolean; hp?: number } = {}): Unit {
+  addTower(side: 0 | 1, x: number, y: number, king: boolean, level = 1, o: { portal?: boolean; hp?: number; hpMul?: number } = {}): Unit {
     const t: TowerStats = king ? TOWERS.king : TOWERS.guard;
     const m = levelMul(level);
     const stats: UnitStats = {
-      hp: o.hp ?? Math.round(t.hp * m * (this.rules.towerHpMul ?? 1) * (this.rules.mods?.towerHp?.[side] ?? 1)), damage: o.portal ? 0 : Math.round(t.damage * m), hitSpeed: t.hitSpeed, firstHitDelay: t.firstHitDelay, range: t.range,
+      hp: o.hp ?? Math.round(t.hp * m * (o.hpMul ?? 1) * (this.rules.towerHpMul ?? 1) * (this.rules.mods?.towerHp?.[side] ?? 1)), damage: o.portal ? 0 : Math.round(t.damage * m), hitSpeed: t.hitSpeed, firstHitDelay: t.firstHitDelay, range: t.range,
       aoeRadius: 0, attackShape: 'single', speed: 0, sight: t.range, projectileSpeed: t.projectileSpeed,
       targets: o.portal ? [] : ['shikigami'], targetLayers: ['ground', 'air', 'water'], movement: 'none', count: 1,
       deployTime: 0, radius: t.radius, mass: 1000,
@@ -638,14 +670,21 @@ export class World {
   }
 
   private updateElixir(dt: number) {
+    this.regenElixir(dt);
+    if (this.partner) for (const s of [0, 1] as const) this.asPlayer(s, 1, () => this.regenElixirOf(s, dt));
+  }
+  private regenElixir(dt: number) {
+    for (const s of [0, 1] as const) this.regenElixirOf(s, dt);
+  }
+  private regenElixirOf(s: 0 | 1, dt: number) {
     const interval = (MATCH.elixirInterval * (this.rules.elixirIntervalMul ?? 1)) / (this.doubleElixir ? 2 : 1);
-    for (const s of [0, 1] as const) {
+    {
       const st = this.sides[s];
       const maxE = this.maxElixirOf(s);
       if (st.elixir >= maxE) {
         st.elixir = Math.min(st.elixir, maxE);
         this.elixirTimer[s] = 0;
-        continue;
+        return;
       }
       this.elixirTimer[s] += dt * (this.ext?.elixirMul?.(this, s) ?? 1) * Math.max(0.1, 1 + this.elixirBoost(s) - (this.elixirTax(1 - s)?.regen ?? 0) + (s === 1 && this.rules.mods?.aiRush && this.timeLeft <= this.rules.mods.aiRush ? 1.2 : 0));
       if (!Number.isFinite(this.elixirTimer[s])) this.elixirTimer[s] = 0;
@@ -670,7 +709,8 @@ export class World {
   }
 
   /** Fraction (0..1) toward the next elixir point, for the HUD. */
-  elixirProgress(side: 0 | 1) {
+  elixirProgress(side: 0 | 1, pl = 0): number {
+    if (pl && this.partner) return this.asPlayer(side, 1, () => this.elixirProgress(side));
     const interval = (MATCH.elixirInterval * (this.rules.elixirIntervalMul ?? 1)) / (this.doubleElixir ? 2 : 1);
     return this.sides[side].elixir >= this.maxElixirOf(side) ? 0 : this.elixirTimer[side] / interval;
   }

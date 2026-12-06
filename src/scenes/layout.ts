@@ -53,7 +53,9 @@ export const sx = (x: number) => ARENA_X + x * TILE;
 /** Online PvP: the second player sees the field mirrored top-to-bottom, so their own side is always at the bottom. */
 export let ME: 0 | 1 = 0;
 export let OPP_NAME = 'Đối thủ AI';
-export function setPerspective(me: 0 | 1, oppName = 'Đối thủ AI') { ME = me; OPP_NAME = oppName; }
+/** 2v2: which of my team's two players I am (0 or 1) */
+export let ME_PL = 0;
+export function setPerspective(me: 0 | 1, oppName = 'Đối thủ AI', pl = 0) { ME = me; OPP_NAME = oppName; ME_PL = pl; }
 /** side as seen by me: 0 = mine (blue), 1 = the opponent's (red) */
 export const rel = (side: number) => (side === ME ? 0 : 1);
 /** world angle / sprite row / vertical velocity as drawn on screen */
