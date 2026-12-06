@@ -111,6 +111,7 @@ export class App {
     };
     refreshStatus();
     window.setInterval(refreshStatus, 10000);
+    window.setInterval(() => void this.pollSocial(), 4000);
     window.setInterval(() => {
       const clock = this.root.querySelector('[data-pvp-clock]');
       if (clock && !document.hidden) clock.innerHTML = this.pvpClock();
@@ -1261,6 +1262,8 @@ export class App {
   private pvTab: 'solo' | 'duo' = 'solo';
   private pvPartner = '';
   private pvPByName = false;
+  private pvSocial: pvp.Social | null = null;
+  private pvInviting = false;
   private pvFound: { state: 'loading' | 'none' | 'ok'; p?: pvp.PlayerFound } | null = null;
 
   private pvpClock() {
@@ -1324,15 +1327,13 @@ export class App {
       <div class="panel"><b>Điểm PvP</b><div class="rstats"><div><span>Điểm</span><b class="num">${pv.rating?.rating ?? '…'}</b></div><div><span>Trận</span><b class="num">${pv.rating?.games ?? 0}</b></div><div><span>Thắng</span><b class="num">${pv.rating?.wins ?? 0}</b></div></div>
       </div>
       <div class="seg pvp-tabs" role="tablist"><button type="button" class="${this.pvTab === 'solo' ? 'on' : ''}" data-action="pvp-tab" data-t="solo" ${pv.phase === 'idle' ? '' : 'disabled'}>Đánh đơn</button><button type="button" class="${this.pvTab === 'duo' ? 'on' : ''}" data-action="pvp-tab" data-t="duo" ${pv.phase === 'idle' ? '' : 'disabled'}>Đánh đôi</button></div>
-      ${this.pvTab === 'duo' ? `<div class="panel"><b>Đánh đôi 2 vs 2</b><div class="muted small">Hai người một phe dùng chung đền và khu vực; thẻ và quỷ hỏa riêng. Máu đền = tổng máu theo cấp của hai người. Thiếu người sẽ được AI bù vào.</div>
-        <div class="seg"><button type="button" class="${this.pvPByName ? '' : 'on'}" data-action="pvp-pmode" data-m="rand" ${pv.phase === 'idle' ? '' : 'disabled'}>Đồng đội ngẫu nhiên</button><button type="button" class="${this.pvPByName ? 'on' : ''}" data-action="pvp-pmode" data-m="name" ${pv.phase === 'idle' ? '' : 'disabled'}>Tìm theo tên</button></div>
-        ${this.pvPByName && pv.phase === 'idle' ? `<div class="row"><input class="search grow" type="text" autocapitalize="none" maxlength="16" placeholder="Tên người chơi" value="${esc(this.pvPartner)}" data-action="pvp-partner"/><button class="btn sm" data-action="pvp-lookup"><span>Tìm</span></button></div>${this.pvpFoundHtml()}` : ''}</div>` : ''}
+      ${this.pvTab === 'duo' ? this.duoPanel() : ''}
       <div class="panel"><b>Bộ bài: ${esc(deck.name)}</b>
         <div class="seg pvp-deck-picker" role="group" aria-label="Chọn bộ bài PvP">${d.decks.map((_deck, i) => `<button type="button" class="${i === d.activeDeck ? 'on' : ''}" data-action="pvp-deck" data-i="${i}" aria-label="Bộ bài ${i + 1}" aria-pressed="${i === d.activeDeck}" ${pv.phase === 'idle' ? '' : 'disabled'}>${i + 1}</button>`).join('')}</div>
         <div class="deck-grid pvp-deck">${deck.cards.map((id) => `<div class="slotwrap">${this.cardTile(id, { action: 'detail', showName: true })}</div>`).join('')}</div>
       </div>
-      ${pv.phase === 'idle' ? (this.pvTab === 'duo' && this.pvPByName ? '' : `<button class="btn primary" data-action="pvp-find"><span>${this.pvTab === 'duo' ? 'Tìm đồng đội &amp; đối thủ' : 'Tìm đối thủ'}</span></button>`)
-        : pv.phase === 'search' && this.pvTab === 'duo' ? `<div class="panel center"><b>${this.pvPByName ? `Đang chờ ${esc(this.pvPartner)} cũng tìm tên bạn` : 'Đang ghép đồng đội và đối thủ'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
+      ${pv.phase === 'idle' ? (this.pvTab === 'duo' && this.pvPByName && !this.pvSocial?.party ? '' : `<button class="btn primary" data-action="pvp-find"><span>${this.pvTab === 'duo' ? (this.pvSocial?.party ? 'Tìm trận cùng ' + esc(this.pvSocial.party.name) : 'Tìm đồng đội &amp; đối thủ') : 'Tìm đối thủ'}</span></button>`)
+        : pv.phase === 'search' && this.pvTab === 'duo' ? `<div class="panel center"><b>${this.pvSocial?.party ? 'Đang tìm đối thủ cho cặp đôi' : 'Đang ghép đồng đội và đối thủ (ưu tiên cặp người chơi, thiếu thì AI bù)'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
         : pv.phase === 'search' ? `<div class="panel center"><b>${secs < 10 ? 'Tìm người chơi cùng trình độ' : secs < 20 ? 'Đang mở rộng ghép trận' : 'Tìm người chơi hoặc AI'}… ${secs}s</b></div><button class="btn" data-action="pvp-cancel"><span>Hủy</span></button>`
         : `<div class="panel center"><b>Đã tìm thấy: ${esc(pv.opp ?? '')}</b></div>`}
       ${pv.msg ? `<div class="panel accmsg">${esc(pv.msg)}</div>` : ''}
@@ -1389,6 +1390,17 @@ export class App {
     void tick();
   }
 
+  private duoPanel() {
+    const sc = this.pvSocial, idle = this.pv.phase === 'idle';
+    const head = '<b>Đánh đôi 2 vs 2</b><div class="muted small">Hai người một phe dùng chung đền và khu vực; thẻ và quỷ hỏa riêng. Máu đền = tổng máu theo cấp của hai người. Ưu tiên ghép với một cặp người chơi khác, thiếu người sẽ có AI bù vào.</div>';
+    if (sc?.party) return `<div class="panel">${head}<div class="row between"><span>Đồng đội: <b>${esc(sc.party.name)}</b>${sc.party.searching ? '<small class="muted"> · đang tìm trận</small>' : ''}</span>${idle ? '<button class="btn sm" data-action="pvp-leave-party"><span>Rời đội</span></button>' : ''}</div></div>`;
+    const out = sc?.outgoing;
+    const outHtml = out?.status === 'pending' ? `<div class="row between"><span class="muted small">Đã gửi lời mời cho ${esc(out.to_name)}, đang chờ trả lời…</span><button class="btn sm" data-action="pvp-invite-cancel"><span>Hủy</span></button></div>` : '';
+    return `<div class="panel">${head}
+      <div class="seg"><button type="button" class="${this.pvPByName ? '' : 'on'}" data-action="pvp-pmode" data-m="rand" ${idle ? '' : 'disabled'}>Đồng đội ngẫu nhiên</button><button type="button" class="${this.pvPByName ? 'on' : ''}" data-action="pvp-pmode" data-m="name" ${idle ? '' : 'disabled'}>Mời bạn hợp tác</button></div>
+      ${this.pvPByName && idle ? `<div class="row"><input class="search grow" type="text" autocapitalize="none" maxlength="16" placeholder="Tên người chơi" value="${esc(this.pvPartner)}" data-action="pvp-partner"/><button class="btn sm" data-action="pvp-lookup"><span>Tìm</span></button></div>${this.pvpFoundHtml()}${outHtml}` : ''}</div>`;
+  }
+
   private pvpFoundHtml() {
     const f = this.pvFound;
     if (!f) return '';
@@ -1396,8 +1408,73 @@ export class App {
     if (f.state === 'none' || !f.p) return '<div class="muted small">Không tìm thấy người chơi này.</div>';
     const p = f.p;
     return `<div class="panel"><div class="row between"><span><b>${esc(p.name)}</b><small class="muted"> · cấp ${p.level} · ${p.rating} điểm${p.searching ? ' · đang tìm trận' : ''}</small></span>
-      ${p.self ? '<span class="muted small">Đây là bạn</span>' : '<button class="btn primary sm" data-action="pvp-coop"><span>Hợp tác</span></button>'}</div>
-      ${p.self ? '' : '<div class="muted small">Sau khi bấm Hợp tác, người kia cũng cần tìm tên bạn rồi bấm Hợp tác.</div>'}</div>`;
+      ${p.self ? '<span class="muted small">Đây là bạn</span>' : `<button class="btn primary sm" data-action="pvp-coop" ${this.pvInviting || this.pvSocial?.outgoing?.status === 'pending' ? 'disabled' : ''}><span>Mời hợp tác</span></button>`}</div></div>`;
+  }
+
+  private async sendInvite(name: string) {
+    this.pvInviting = true;
+    try { await pvp.invite(name); this.pv.msg = ''; }
+    catch (err) {
+      const m = String((err as Error)?.message ?? err);
+      this.pv.msg = /dang trong doi/.test(m) ? 'Bạn đang trong một đội, hãy rời đội trước.' : /da co doi/.test(m) ? 'Người đó đã có đồng đội.' : /function|pvp2_invite/i.test(m) ? 'Máy chủ chưa có tính năng mời (cần chạy SQL phase16).' : 'Không gửi được lời mời.';
+    }
+    this.pvInviting = false;
+    await this.pollSocial();
+    if (this.screen === 'pvp') this.rerender();
+  }
+
+  private partnerPing = false;
+  private lastParty = '';
+  private lastOutStatus = '';
+  private popup(title: string, text: string, buttons: { label: string; primary?: boolean; fn: () => void }[]) {
+    document.getElementById('zomj-popup')?.remove();
+    const el = document.createElement('div');
+    el.id = 'zomj-popup'; el.className = 'modal'; el.style.alignItems = 'center'; el.style.zIndex = '200';
+    el.innerHTML = `<div class="sheet" style="max-width:420px;width:92%;border-radius:18px;padding:18px;text-align:center"><b style="font-size:1.1em">${esc(title)}</b><p>${esc(text)}</p><div class="row" style="justify-content:center;gap:10px"></div></div>`;
+    const row = el.querySelector('.row')!;
+    for (const b of buttons) {
+      const btn = document.createElement('button');
+      btn.className = 'btn' + (b.primary ? ' primary' : ''); btn.innerHTML = `<span>${esc(b.label)}</span>`;
+      btn.onclick = () => { el.remove(); b.fn(); };
+      row.appendChild(btn);
+    }
+    document.body.appendChild(el);
+  }
+  private async pollSocial() {
+    if (document.hidden || !cloud.cloudState().username) return;
+    let sc: pvp.Social | null = null;
+    try { sc = await pvp.social(); } catch { return; }
+    if (!sc) return;
+    const prevParty = this.lastParty, prevOut = this.lastOutStatus;
+    const changed = JSON.stringify(sc) !== JSON.stringify(this.pvSocial);
+    this.pvSocial = sc;
+    this.lastParty = sc.party?.name ?? '';
+    this.lastOutStatus = sc.outgoing ? `${sc.outgoing.id}:${sc.outgoing.status}` : '';
+    const inBattle = this.screen === 'battle';
+    if (!inBattle && !document.getElementById('zomj-popup')) {
+      const inv = sc.incoming[0];
+      if (inv && !sc.party) {
+        this.popup('Lời mời hợp tác', `${inv.from_name} (cấp ${inv.level}) mời bạn hợp tác đánh đôi PvP.`, [
+          { label: 'Từ chối', fn: () => void pvp.answer(inv.id, false).then(() => this.pollSocial()) },
+          { label: 'Hợp tác', primary: true, fn: () => void pvp.answer(inv.id, true).then((r) => {
+            void this.pollSocial();
+            if (r.ok && r.accepted) this.popup('Hợp tác thành công', `Bạn đã hợp tác với ${r.name}. Vào PvP > Đánh đôi để bắt đầu trận.`, [
+              { label: 'Vào PvP', primary: true, fn: () => { this.pvTab = 'duo'; this.show('pvp'); this.openPvp(); } }, { label: 'Đóng', fn: () => {} }]);
+            else this.popup('Không thể hợp tác', 'Lời mời đã hết hạn hoặc một trong hai đã có đội.', [{ label: 'Đóng', fn: () => {} }]);
+          }) },
+        ]);
+      } else if (sc.outgoing && `${sc.outgoing.id}:${sc.outgoing.status}` !== prevOut) {
+        if (sc.outgoing.status === 'declined') this.popup('Lời mời bị từ chối', `${sc.outgoing.to_name} đã từ chối hợp tác.`, [{ label: 'Đóng', fn: () => {} }]);
+        else if (sc.outgoing.status === 'accepted' && sc.party && !prevParty) this.popup('Hợp tác thành công', `${sc.party.name} đã đồng ý hợp tác. Bạn có thể bắt đầu trận đánh đôi.`, [
+          { label: 'Vào PvP', primary: true, fn: () => { this.pvTab = 'duo'; this.show('pvp'); this.openPvp(); } }, { label: 'Đóng', fn: () => {} }]);
+      }
+    }
+    // partner started searching: join the search from the PvP duo screen
+    if (sc.party?.searching && this.screen === 'pvp' && this.pvTab === 'duo' && this.pv.phase === 'idle') this.pvpFind2();
+    else if (sc.party?.searching && !this.partnerPing && !inBattle && this.screen !== 'pvp' && !document.getElementById('zomj-popup') && this.screen !== 'result')
+      this.popup('Đồng đội đang tìm trận', `${sc.party.name} đang tìm trận đánh đôi.`, [{ label: 'Vào tìm trận', primary: true, fn: () => { this.pvTab = 'duo'; this.show('pvp'); this.openPvp(); this.pvpFind2(); } }, { label: 'Để sau', fn: () => {} }]);
+    if (sc.party?.searching) { if (this.screen !== 'pvp') this.partnerPing = true; } else this.partnerPing = false;
+    if (changed && this.screen === 'pvp' && this.pv.phase === 'idle') this.rerender();
   }
 
   private async pvpLookup() {
@@ -1418,8 +1495,8 @@ export class App {
     if (this.screen !== 'pvp' || this.pv.phase !== 'idle') return;
     const d = load(), deck = activeDeck().cards.slice();
     if (deck.length !== 10) { this.pv.msg = 'Bộ bài phải đủ 10 thẻ.'; this.rerender(); return; }
-    const partner = this.pvPByName ? this.pvPartner : '';
-    if (this.pvPByName && !partner) { this.pv.msg = 'Hãy nhập tên người chơi muốn ghép đôi.'; this.rerender(); return; }
+    const partner = this.pvSocial?.party?.name ?? '';
+    if (this.pvPByName && !partner) { this.pv.msg = 'Hãy mời một người chơi và chờ họ chấp nhận.'; this.rerender(); return; }
     const lv = deck.map((id) => d.collection[id].level);
     const searchId = crypto.randomUUID();
     const level = playerLevel();
@@ -1896,7 +1973,9 @@ export class App {
       case 'notice-ok': cloud.clearNotices(); return;
       case 'pvp-find': if (this.pvTab === 'duo') this.pvpFind2(); else this.pvpFind(); return;
       case 'pvp-lookup': void this.pvpLookup(); return;
-      case 'pvp-coop': if (this.pvFound?.p && !this.pvFound.p.self) { this.pvPartner = this.pvFound.p.name.toLowerCase(); this.pvpFind2(); } return;
+      case 'pvp-coop': if (this.pvFound?.p && !this.pvFound.p.self) void this.sendInvite(this.pvFound.p.name); return;
+      case 'pvp-invite-cancel': void pvp.cancelInvite().catch(() => {}).then(() => this.pollSocial()); return;
+      case 'pvp-leave-party': void pvp.leaveParty().catch(() => {}).then(() => this.pollSocial()); return;
       case 'pvp-tab': if (this.pv.phase === 'idle') { this.pvTab = el.dataset.t === 'duo' ? 'duo' : 'solo'; this.rerender(); } return;
       case 'pvp-pmode': if (this.pv.phase === 'idle') { this.pvPByName = el.dataset.m === 'name'; this.rerender(); } return;
       case 'pvp-mission': if (this.screen === 'pvp') void this.receivePvpMission(el.dataset.id as PvpMissionId); return;

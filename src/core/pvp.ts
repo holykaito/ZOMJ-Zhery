@@ -202,6 +202,17 @@ export async function poll2(deck: string[], lv: number[], level: number, search:
 export interface PlayerFound { name: string; level: number; rating: number; self: boolean; searching: boolean }
 export const lookup = (name: string): Promise<PlayerFound | null> =>
   cloud.api('/rest/v1/rpc/pvp2_lookup', { method: 'POST', body: JSON.stringify({ p_name: name }) });
+export interface Social {
+  incoming: { id: string; from_name: string; level: number }[];
+  outgoing: { id: string; to_name: string; status: 'pending' | 'accepted' | 'declined' | 'cancelled' } | null;
+  party: { name: string; searching: boolean } | null;
+}
+export const social = (): Promise<Social | null> => cloud.api('/rest/v1/rpc/pvp2_social', { method: 'POST', body: '{}' });
+export const invite = (name: string) => cloud.api('/rest/v1/rpc/pvp2_invite', { method: 'POST', body: JSON.stringify({ p_name: name }) });
+export const answer = (id: string, accept: boolean): Promise<{ ok: boolean; accepted?: boolean; name?: string }> =>
+  cloud.api('/rest/v1/rpc/pvp2_answer', { method: 'POST', body: JSON.stringify({ p_id: id, p_accept: accept }) });
+export const cancelInvite = () => cloud.api('/rest/v1/rpc/pvp2_cancel_invite', { method: 'POST', body: '{}' });
+export const leaveParty = () => cloud.api('/rest/v1/rpc/pvp2_leave_party', { method: 'POST', body: '{}' });
 export const leave2 = () => cloud.api('/rest/v1/rpc/pvp2_leave', { method: 'POST', body: '{}' }).catch(() => {});
 export const report2 = (id: string, winner: number, reason = ''): Promise<{ settled: boolean; delta?: number; solo?: boolean; void?: boolean }> =>
   cloud.api('/rest/v1/rpc/pvp2_report', { method: 'POST', body: JSON.stringify({ p_match: id, p_winner: winner, p_reason: reason }) });
