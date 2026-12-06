@@ -1,6 +1,6 @@
 // Battle Arena scene: runs the World simulation on a fixed timestep and renders it.
 import { badgesFor, drawBadges, eyeMarks } from './statusBadges';
-import { drawOniZone, drawHeadIcons, drawHoangStars, drawButterflyBarrier, drawMoth } from './oniVisuals';
+import { drawDie, drawOniZone, drawHeadIcons, drawHoangStars, drawButterflyBarrier, drawMoth } from './oniVisuals';
 import Phaser from 'phaser';
 import { World, type MatchResult, type MatchRules } from '../combat/World';
 import { AIController } from '../ai/AIController';
@@ -1312,6 +1312,18 @@ export class BattleScene extends Phaser.Scene {
         const as = u.skill('astral');
         if (as && (as.mem.stk > 0 || as.mem.on)) drawHoangStars(o, px, py - lift - a.sprite.displayHeight * a.sprite.originY * 0.45, u.radius * TILE * 1.5, as.mem.on ? as.params.max : as.mem.stk, !!as.mem.on, t);
       }
+      const swap = u.skill('stat_swap');
+      if (swap && u.dormant <= 0) {
+        // dice stay up for as long as the swap lasts: blue over her, red over each swapped target that is still alive
+        let any = false;
+        for (const k of Object.keys(swap.mem.done ?? {})) {
+          const tt = this.world.getUnit(Number(k));
+          if (!tt || !tt.alive || tt.dormant > 0) continue;
+          any = true;
+          drawDie(o, sx(tt.x), sy(tt.y) - (tt.flying ? 100 : 78), 0xe03a3a, 0xffd0d0, 6, t);
+        }
+        if (any) drawDie(o, px, headY - 36, 0x3a7fe8, 0xcfe4ff, 5, t);
+      }
       drawHeadIcons(o, px, headY - 22 - (u.statuses.some((st) => st.key === 'matbao' || st.key === 'tinh') ? 22 : 0), u, this.eyeMap.get(u.id), t);
 
       if (u.deploying) {
@@ -1359,20 +1371,18 @@ export class BattleScene extends Phaser.Scene {
     }
 
     // projectiles
-    let glyphN = 0;
     for (const p of this.world.projectiles) {
       const x = sx(p.x), y = sy(p.y) - 14;
       const ang = angRel(Math.atan2(p.ty - p.y, p.tx - p.x));
       switch (p.style) {
         case 'none': break;
         case 'moth': drawMoth(pg, x, y, this.time.now / 45 + p.id); break;
-        case 'glyph': {
-          // Phán Quan: a big black "死" glyph flies out (a pooled Text object, since Graphics cannot draw characters)
-          let tx = this.glyphPool[glyphN];
-          if (!tx) { tx = this.add.text(0, 0, '死', { fontFamily: '"Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "SimSun", serif', fontSize: '34px', color: '#0a0610', stroke: '#8a1a3a', strokeThickness: 3, fontStyle: 'bold' }).setOrigin(0.5).setDepth(5200); this.glyphPool.push(tx); }
-          tx.setPosition(x, y - 6).setAngle(Math.sin(this.time.now / 90 + p.id) * 10).setVisible(true);
-          pg.fillStyle(0x2a0a1e, 0.28).fillCircle(x, y - 6, 17);
-          glyphN++;
+        case 'raindrop': {
+          // Vũ Nữ: a small blue raindrop with a short streak
+          const c = Math.cos(ang), sn = Math.sin(ang);
+          pg.lineStyle(2, 0xbfe0ff, 0.55).lineBetween(x - c * 9, y - sn * 9, x, y);
+          pg.fillStyle(0x5aa8ff, 0.95).fillCircle(x, y, 3.2);
+          pg.fillStyle(0xe8f6ff, 0.9).fillCircle(x - 0.8, y - 0.8, 1.2);
           break;
         }
         case 'ofuda_blue':
@@ -1638,7 +1648,6 @@ export class BattleScene extends Phaser.Scene {
           pg.fillStyle(0xffffff, 0.95).fillCircle(x, y, 2.5);
       }
     }
-    for (let i = glyphN; i < this.glyphPool.length; i++) this.glyphPool[i].setVisible(false);
   }
 
   private hpBar(g: Phaser.GameObjects.Graphics, cx: number, y: number, w: number, h: number, k: number, col: number, big: boolean, hp: number, shieldK = 0) {
@@ -1666,7 +1675,6 @@ export class BattleScene extends Phaser.Scene {
     }
   }
   private hpLabels = new Map<string, Phaser.GameObjects.Text>();
-  private glyphPool: Phaser.GameObjects.Text[] = [];
 
   // ------------------------------------------------------------------ online PvP
   /** Play a card for me: immediately in solo, queued 0.4 s ahead in PvP (checked here, run on both devices later). */

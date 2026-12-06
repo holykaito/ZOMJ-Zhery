@@ -5,7 +5,7 @@ export type FxKind =
   | 'skybolt' | 'updraft' | 'sakura' | 'sonic' | 'slash' | 'gust' | 'suck'
   | 'petals' | 'featherfall' | 'shieldpulse' | 'swarmheal' | 'curse' | 'splash' | 'charge' | 'revive' | 'dash' | 'featherburst' | 'claws' | 'puppet' | 'birdbloom' | 'sleepwave' | 'maplestorm' | 'tide' | 'thunderstorm' | 'thunderbolt' | 'spin' | 'foxfire' | 'shieldpop'
   | 'shadowclone' | 'arrowrain' | 'starseal' | 'phoenix' | 'purify' | 'redsigil' | 'divinebeam' | 'soulblast' | 'meteorblast' | 'sonicpush'
-  | 'thunderclaw' | 'pierce' | 'moonmorph' | 'healwave' | 'blackclaw' | 'breeze' | 'snowburst' | 'glow' | 'notes' | 'roar' | 'dice' | 'mothswarm' | 'purplepour' | 'mourningflag' | 'meteorfall';
+  | 'thunderclaw' | 'pierce' | 'moonmorph' | 'healwave' | 'blackclaw' | 'breeze' | 'snowburst' | 'glow' | 'notes' | 'roar' | 'dice' | 'mothswarm' | 'purplepour' | 'mourningflag' | 'meteorfall' | 'talismanburst' | 'fanspin';
 
 export type BattleEvent =
   | { type: 'damage'; id: number; amount: number; x: number; y: number }

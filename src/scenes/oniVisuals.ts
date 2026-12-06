@@ -3,6 +3,7 @@
 import type Phaser from 'phaser';
 import type { Zone } from '../entities/Zone';
 import type { Unit } from '../entities/Unit';
+import { sx, sy } from './layout';
 
 type G = Phaser.GameObjects.Graphics;
 
@@ -26,23 +27,27 @@ export function drawOniZone(zg: G, pg: G, z: Zone, t: number, x: number, y: numb
   const seed = z.id * 1.37;
   switch (z.kind) {
     case 'arrowfield': {
-      // Ngự Soạn Tân: a volley falls, then the arrows stay stuck in the ground while the slow lasts
+      // Ngự Soạn Tân: a sheaf of golden arrows flies up from the archer, arcs over and lands in the area; they stay stuck while the slow lasts
       const e = z.duration - z.remaining, fall = Math.max(0.1, z.params.fall ?? 0.4);
-      zg.fillStyle(0x3a2a10, 0.14 * fade).fillCircle(x, y, r);
-      zg.lineStyle(2, 0xd8c08a, 0.5 * fade).strokeCircle(x, y, r);
-      for (let i = 0; i < 28; i++) {
-        const ph = Math.min(1, (e / fall) * 1.25 - (i % 7) * 0.07);
-        if (ph <= 0) continue;
-        const an = seed + i * 2.39, d = r * 0.93 * Math.sqrt((i * 0.618) % 1);
+      const ox = sx(z.params.ox ?? z.x), oy = sy(z.params.oy ?? z.y) - 30;
+      zg.fillStyle(0x3a2a10, 0.12 * fade).fillCircle(x, y, r);
+      zg.lineStyle(2, 0xe8c040, 0.45 * fade).strokeCircle(x, y, r);
+      for (let i = 0; i < 14; i++) {
+        const an = seed + i * 2.39, d = r * 0.9 * Math.sqrt((i * 0.618) % 1);
         const gx = x + Math.cos(an) * d, gy = y + Math.sin(an) * d;
+        const ph = Math.min(1, e / fall - (i % 4) * 0.04);
+        if (ph <= 0) continue;
         if (ph < 1) {
-          const ax = gx - 40 * (1 - ph), ay = gy - 180 * (1 - ph);
-          pg.lineStyle(3, 0x6a4420, 1).lineBetween(ax - 6, ay - 26, ax, ay);
-          pg.fillStyle(0xf4f4ff, 1).fillTriangle(ax + 1, ay + 3, ax - 4, ay - 5, ax + 3, ay - 7);
+          const at = (q: number) => ({ x: ox + (gx - ox) * q, y: oy + (gy - oy) * q - Math.sin(q * Math.PI) * 150 });
+          const a0 = at(ph), a1 = at(Math.max(0, ph - 0.06));
+          pg.lineStyle(5, 0xffe066, 0.3).lineBetween(a1.x, a1.y, a0.x, a0.y);
+          pg.lineStyle(2.5, 0xe0a820, 1).lineBetween(a1.x, a1.y, a0.x, a0.y);
+          pg.fillStyle(0xfff2a0, 1).fillCircle(a0.x, a0.y, 2.4);
         } else {
-          zg.fillStyle(0xc8b080, 0.5 * fade).fillEllipse(gx, gy, 10, 4);
-          zg.lineStyle(2.5, 0x6a4420, fade).lineBetween(gx - 3, gy - 15, gx, gy);
-          zg.fillStyle(0xe8d8a0, fade).fillTriangle(gx - 3, gy - 15, gx - 7, gy - 19, gx - 1, gy - 20);
+          zg.fillStyle(0xc8a860, 0.5 * fade).fillEllipse(gx, gy, 10, 4);
+          zg.lineStyle(2.5, 0xe0a820, fade).lineBetween(gx - 3, gy - 16, gx, gy);
+          zg.fillStyle(0xffe066, fade).fillTriangle(gx - 3, gy - 16, gx - 7, gy - 20, gx - 1, gy - 21);
+          zg.fillStyle(0xfff2a0, fade).fillCircle(gx, gy, 1.6);
         }
       }
       return true;
@@ -195,4 +200,14 @@ export function drawButterflyBarrier(g: G, o: G, px: number, py: number, r: numb
     if (blue) { o.fillStyle(0x7fe8ff, 0.25).fillCircle(bx, by, 9); butterfly(o, bx, by, 1.1, t * 11 + i, 0x2ac8ff, 0xb8f4ff, 1); }
     else butterfly(o, bx, by, 1, t * 10 + i, 0xff5a1a, 0xffa040, 0.95);
   }
+}
+
+/** Bất Tương Hồ Thiền: a small die floating over a unit (blue on her, red on swapped targets) for as long as the swap lasts. */
+export function drawDie(g: G, cx: number, cy: number, col: number, edge: number, n: number, t: number) {
+  const y = cy + Math.sin(t * 3 + cx) * 1.5, h = 6;
+  g.fillStyle(0x000000, 0.3).fillEllipse(cx, y + 9, 12, 4);
+  g.fillStyle(col, 1).fillRect(cx - h, y - h, h * 2, h * 2);
+  g.lineStyle(1.5, edge, 1).strokeRect(cx - h, y - h, h * 2, h * 2);
+  const o = 3.2, pos: Record<number, number[][]> = { 1: [[0, 0]], 5: [[-o, -o], [o, -o], [0, 0], [-o, o], [o, o]], 6: [[-o, -o], [o, -o], [-o, 0], [o, 0], [-o, o], [o, o]] };
+  for (const [dx, dy] of pos[n]) g.fillStyle(0xffffff, 1).fillCircle(cx + dx, y + dy, 1.2);
 }

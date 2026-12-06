@@ -25,7 +25,7 @@ const DUR: Partial<Record<FxKind, number>> = {
   cleanse: 0.6, steal: 0.7, elixir: 1.1, notes: 1.1, roar: 0.8, spellcast: 0.7, knock: 0.3, swallow: 0.5, link: 0.35, reveal: 0.4, emerge: 0.5, spirit: 0.8,
   skybolt: 0.35, updraft: 0.8, sakura: 1.1, sonic: 0.5, slash: 0.42, gust: 0.6, suck: 0.45,
   petals: 0.6, featherfall: 1.0, shieldpulse: 0.6, swarmheal: 0.9, curse: 0.8, spin: 0.4, shieldpop: 0.55, splash: 0.5, charge: 0.45, revive: 0.8, dash: 0.4, featherburst: 0.75, claws: 0.35, puppet: 0.4, birdbloom: 1.1, sleepwave: 0.7, maplestorm: 0.9, thunderstorm: 1.8, thunderbolt: 1.0,
-  shadowclone: 0.8, arrowrain: 0.75, starseal: 1.0, phoenix: 1.3, purify: 0.85, redsigil: 1.1, divinebeam: 0.75, meteorblast: 0.8, sonicpush: 0.6, thunderclaw: 0.55, dice: 1.1, mothswarm: 0.8, purplepour: 1.1, mourningflag: 0.7, meteorfall: 0.5, healwave: 0.9, pierce: 0.4, moonmorph: 0.75, blackclaw: 0.4, breeze: 1.1, snowburst: 0.6, glow: 0.7,
+  shadowclone: 0.8, arrowrain: 0.75, starseal: 1.0, phoenix: 1.3, purify: 0.85, redsigil: 1.1, divinebeam: 0.75, meteorblast: 0.8, sonicpush: 0.6, thunderclaw: 0.55, dice: 1.1, mothswarm: 0.8, purplepour: 1.1, mourningflag: 0.7, meteorfall: 0.5, talismanburst: 0.6, fanspin: 0.5, healwave: 0.9, pierce: 0.4, moonmorph: 0.75, blackclaw: 0.4, breeze: 1.1, snowburst: 0.6, glow: 0.7,
 };
 
 export class FxLayer {
@@ -956,6 +956,32 @@ export class FxLayer {
           const wv = Math.sin(f.t * 12) * 2;
           g.fillStyle(0xf8f8f8, a).fillPoints([{ x: x + 1.5, y: fy - 40 }, { x: x + 22, y: fy - 38 + wv }, { x: x + 19, y: fy - 28 + wv }, { x: x + 22, y: fy - 18 + wv }, { x: x + 1.5, y: fy - 20 }] as any, true);
           g.lineStyle(1, 0x909090, 0.7 * a).lineBetween(x + 4, fy - 34, x + 18, fy - 33 + wv).lineBetween(x + 4, fy - 26, x + 17, fy - 25 + wv);
+          break;
+        }
+        case 'talismanburst': {
+          // Ngôn Linh: curse talismans fly out in every direction
+          const R = r, cy = y - 10, e = Math.min(1, k * 1.6);
+          g.lineStyle(2, 0xff3a3a, 0.5 * a).strokeCircle(x, cy, R * e);
+          for (let i = 0; i < 10; i++) {
+            const an = f.seed + (i / 10) * Math.PI * 2, d = R * e, rot = an + f.t * 9;
+            const tx = x + Math.cos(an) * d, ty = cy + Math.sin(an) * d * 0.8, c = Math.cos(rot), sn = Math.sin(rot);
+            const P = (px: number, py: number) => ({ x: tx + px * c - py * sn, y: ty + px * sn + py * c });
+            g.fillStyle(0xf8ecc8, a).fillPoints([P(-3.5, -7), P(3.5, -7), P(3.5, 7), P(-3.5, 7)] as any, true);
+            g.lineStyle(1.6, 0xd82020, a).lineBetween(P(0, -5).x, P(0, -5).y, P(0, 5).x, P(0, 5).y).lineBetween(P(-2, -1).x, P(-2, -1).y, P(2, -1).x, P(2, -1).y);
+          }
+          break;
+        }
+        case 'fanspin': {
+          // Bất Tri Hỏa (awakened): two fire fans sweep once around her
+          const cy = y - 12, base = f.seed + k * Math.PI * 2;
+          for (let j = 0; j < 2; j++) {
+            const an = base + j * Math.PI;
+            g.fillStyle(0xff5a1a, 0.55 * a).slice(x, cy, r, an - 0.55, an + 0.55, false).fillPath();
+            g.fillStyle(0xffb040, 0.6 * a).slice(x, cy, r * 0.62, an - 0.4, an + 0.4, false).fillPath();
+            g.lineStyle(2.5, 0xffe08a, 0.9 * a).lineBetween(x, cy, x + Math.cos(an) * r * 1.02, cy + Math.sin(an) * r * 1.02);
+            for (let q = 0; q < 4; q++) g.fillStyle(0xfff0a0, 0.8 * a).fillCircle(x + Math.cos(an - 0.5 + q * 0.33) * r * 1.02, cy + Math.sin(an - 0.5 + q * 0.33) * r * 1.02, 3);
+          }
+          g.lineStyle(2, 0xff9a3a, 0.35 * a).strokeCircle(x, cy, r);
           break;
         }
         case 'meteorfall': {

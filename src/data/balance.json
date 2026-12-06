@@ -16,16 +16,16 @@
       "description": "Khi tấn công có {multi_eye.chance%} đánh thêm một mục tiêu xung quanh. Mỗi đòn trúng tích Tà Nhãn lên mục tiêu; đủ {multi_eye.stacks} tầng sẽ phát nổ sau {multi_eye.fuse} giây, gây thêm sát thương lên mục tiêu và có {multi_eye.elixirChance%} làm phe địch mất 1 quỷ hỏa."
     },
     "thanhco": {
-      "description": "Đánh thường gây hiệu ứng độc lên mục tiêu. Thức thần và Đại linh địch mỗi lần bị tấn công sẽ bị tích tầng ăn mòn: mỗi tầng khiến chúng chịu thêm {toxic_flame.erode%} sát thương từ mọi nguồn (tối đa {toxic_flame.cap} tầng, {toxic_flame.erodeTime} giây)."
+      "description": "Đánh thường gây độc lên mục tiêu: mất {toxic_flame.pct%} máu tối đa mỗi 0.5 giây trong {toxic_flame.duration} giây. Thức thần và Đại linh địch mỗi lần bị tấn công sẽ bị tích tầng ăn mòn: mỗi tầng khiến chúng chịu thêm {toxic_flame.erode%} sát thương từ mọi nguồn (tối đa {toxic_flame.cap} tầng, {toxic_flame.erodeTime} giây)."
     },
     "phanquan": {
-      "description": "Mỗi đòn đánh phóng chữ \"死\" bay xa tới {death_glyph.len} ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao (tối đa +{death_glyph.bonus%} khi gần hết máu)."
+      "description": "Mỗi đòn đánh phóng lá bùa bay xa tới {death_glyph.len} ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao (tối đa +{death_glyph.bonus%} khi gần hết máu)."
     },
     "daxoa": {
       "description": "Sau mỗi {water_jet.every} đòn đánh sẽ bắn một tia nước gây sát thương ra khoảng cách {water_jet.len} ô trước mặt."
     },
     "ngusoantan": {
-      "description": "Vùng mưa mũi tên cắm lại trên sân và giảm {move_slow_hit.value%} tốc chạy của kẻ địch trong {move_slow_hit.duration} giây."
+      "description": "Chùm mũi tên vàng cắm lại trên sân và giảm {move_slow_hit.value%} tốc chạy của kẻ địch trong {move_slow_hit.duration} giây."
     },
     "battuonghothien": {
       "description": "Đánh thường ném xúc xắc: tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu và chỉ với chỉ số mà đối phương cao hơn: máu tối đa, công, tốc đánh, tốc chạy. Mỗi {fox_zone.interval} giây tạo một vùng hồ ly hồng ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh."
@@ -40,7 +40,7 @@
       "description": "Tấn công mục tiêu dưới {executioner.t1%} HP sẽ chém thêm một nhát bằng {executioner.slash%} sát thương; nếu dưới {executioner.t2%} HP sẽ chém vùng, gây {executioner.t1%} sát thương thực cho các mục tiêu."
     },
     "hoang": {
-      "description": "Đánh thường tích tầng tinh tú, đủ {astral.max} tầng sẽ vào trạng thái chiêm tinh: rơi {astral.count} thiên thạch quanh bản thân (bán kính bằng tầm đánh), mỗi viên gây {astral.mul%} sát thương vùng. Trong trạng thái chiêm tinh miễn nhiễm tác động từ thẻ phép thuật của đối thủ. Kẻ địch tử trận do thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống."
+      "description": "Đánh thường tích tầng tinh tú, đủ {astral.max} tầng sẽ vào trạng thái chiêm tinh {astral.duration} giây: thả {astral.count} thiên thạch quanh bản thân (6 vòng ngoài bán kính bằng tầm đánh, 6 vòng trong), mỗi viên gây {astral.mul%} sát thương vùng. Trong trạng thái chiêm tinh miễn nhiễm tác động từ thẻ phép thuật của đối thủ. Kẻ địch tử trận do thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống."
     },
     "sontho": {
       "description": "Đồng minh trong {aura_buff.radius} ô được +{aura_buff.atk%} sát thương và +{aura_buff.move%} tốc chạy."
@@ -301,7 +301,7 @@
       "description": "Cứ mỗi {dark_spin.perLost%} máu đã mất, có thêm {dark_spin.chance%} cơ hội xoáy thêm {dark_spin.mul} nhát. Lần đầu lẽ ra tử vong sẽ giữ {dark_spin.mul} máu và không thể tuột máu trong {last_stand.duration} giây."
     },
     "sonphong": {
-      "description": "Mỗi đòn đánh cùng lúc 2 mục tiêu. Tàng hình khi đứng trong rừng. Rời rừng được +{forest_ghost.haste%} tốc chạy trong {forest_ghost.hasteTime} giây. Đòn đánh lên thức thần địch gây Độc và Cấm hồi máu {venom_hit.duration} giây."
+      "description": "Mỗi đòn đánh cùng lúc 2 mục tiêu. Tàng hình khi đứng trong rừng. Rời rừng được +{forest_ghost.haste%} tốc chạy trong {forest_ghost.hasteTime} giây. Đòn đánh lên thức thần địch gây Độc (mất {venom_hit.pct%} máu tối đa mỗi 0.5 giây) và Cấm hồi máu {venom_hit.duration} giây."
     },
     "yaodaoji": {
       "description": "Sau khi tiêu diệt một đơn vị, đòn đánh kế tiếp lao thẳng tới mục tiêu trong {blade_dash.reach} ô rồi chém thêm một nhát nữa."
@@ -328,7 +328,7 @@
       "description": "Khi triệu hồi tạo hiệu ứng quét xung quanh, xóa mọi buff và khiên của thức thần địch trong {sweep_buffs.radius} ô."
     },
     "codocsu": {
-      "description": "Đòn đánh gây độc lên thức thần địch. Khi kẻ địch đang nhiễm độc tử vong, độc lan sang các thức thần quanh nó (trong {poison_moth.spread} ô)."
+      "description": "Đòn đánh gây độc lên thức thần địch: mất {poison_moth.pct%} máu tối đa mỗi 0.5 giây trong {poison_moth.duration} giây. Khi kẻ địch đang nhiễm độc tử vong, độc lan sang các thức thần quanh nó (trong {poison_moth.spread} ô)."
     },
     "thucphatquy": {
       "description": "Sau mỗi {smoke_cone.every} lần đánh thường sẽ thả một làn khói hình nón 90 độ, gây sát thương và đẩy lùi {smoke_cone.knock} ô, đồng thời ngắt các dạng trạng thái xung kích."
