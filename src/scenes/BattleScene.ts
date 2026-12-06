@@ -18,6 +18,7 @@ import { sx, sy, TILE, ARENA_X, ARENA_Y, SIDE_COLORS, GAME_W, GAME_H, FONT, HUD_
 import { PAL, rarityTag, infoBox, capsule } from '../ui/hudArt';
 import { onBridge } from '../movement/Pathing';
 import type { PvpBotStyle } from '../ai/PvpBot';
+import type { EndlessController } from '../endless/controller';
 
 export interface BattleConfig {
   playerDeck: string[];
@@ -41,6 +42,10 @@ export interface BattleConfig {
   pvp?: { match: PvpMatch };
   /** PvP could not finish (devices out of sync) */
   onAbort?: (reason: string) => void;
+  /** Vô Tận Dạ Hành: the run controller owns the world; the AI side is driven by its portals */
+  endless?: EndlessController;
+  /** Vô Tận: leave the battle and keep the last checkpoint */
+  onLeave?: () => void;
 }
 
 interface View {
@@ -59,7 +64,7 @@ const STEP = 1 / 60;
 
 export class BattleScene extends Phaser.Scene {
   private world!: World;
-  private ai!: AIController;
+  private ai!: { update(w: World, dt: number): void };
   private sync?: PvpSync;
   private cfg!: BattleConfig;
   private views = new Map<number, View>();
@@ -101,7 +106,10 @@ export class BattleScene extends Phaser.Scene {
     const pv = this.cfg.pvp;
     this.sync = undefined;
     this.events.once('shutdown', () => this.sync?.close(0));
-    if (pv) {
+    if (this.cfg.endless) {
+      this.world = this.cfg.endless.world;
+      this.ai = { update() { /* the portals summon the enemy */ } };
+    } else if (pv) {
       this.world = new World({ decks: pv.match.decks, levels: matchLevels(pv.match), seed: pv.match.seed, towerLevels: pv.match.plv });
       this.sync = new PvpSync(this.world, pv.match.side, pv.match.id);
     } else {
@@ -755,7 +763,7 @@ export class BattleScene extends Phaser.Scene {
     const dt = this.lastNow ? Math.min(0.25, (now - this.lastNow) / 1000) : 1 / 60;
     this.lastNow = now;
     if (this.sync && !this.ended) this.pvpFrame(dt);
-    else if (!this.paused && !this.ended) {
+    else if (!this.paused && !this.ended && !this.cfg.endless?.blocking) {
       this.acc += dt;
       let steps = 0;
       try {
@@ -833,7 +841,7 @@ export class BattleScene extends Phaser.Scene {
     const enemy = u.side !== ME;
     let title: string, rar = '', type: string;
     if (u.kind === 'tower') {
-      title = u.isKing ? 'Đền chính' : 'Đền phụ';
+      title = u.cardId === 'portal' ? 'Cổng Quỷ Môn' : u.isKing ? 'Đền chính' : 'Đền phụ';
       type = enemy ? 'Phe địch' : 'Phe ta';
     } else {
       title = u.name;
@@ -1160,7 +1168,13 @@ export class BattleScene extends Phaser.Scene {
         const img = v.img!;
         img.setDepth(10 + py);
         if (v.flash > 0) img.setTintFill(0xffffff).setAlpha(0.9);
-        else img.clearTint().setAlpha(1);
+        else if (u.cardId === 'portal') {
+          img.setTint(0xb48cff).setAlpha(1);
+          const ps = this.cfg.endless?.portalState.find((q) => (q.lane === 0) === (u.x < ARENA.width / 2));
+          const pulse = 0.5 + 0.3 * Math.sin(t * 3 + u.id);
+          o.lineStyle(3, ps && ps.protectIn > 0 ? 0xffffff : ps?.locked ? 0xffd24a : 0xb07bff, pulse).strokeEllipse(px, py + 6, 120, 44);
+          o.lineStyle(2, 0x7a4bff, pulse * 0.7).strokeEllipse(px, py - 10, 80, 30);
+        } else img.clearTint().setAlpha(1);
         if (u.asleep) this.zzz(o, px + 10, py - (u.isKing ? 110 : 92), t, u.id);
         if (u.statuses.length) this.drawSpellMarks(g, o, u, px, py, t);
         this.hpBar(o, px, py - (u.isKing ? 104 : 86), u.isKing ? 70 : 56, 8, u.hp / u.maxHp, sideCol, true, Math.ceil(u.hp), u.shield / u.maxHp);
@@ -1333,9 +1347,15 @@ export class BattleScene extends Phaser.Scene {
         o.arc(px, py - 14, 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k);
         o.strokePath();
       }
-      const w = u.boss ? 92 : u.kind === 'totem' ? 40 : 28 + u.radius * 10;
-      this.hpBar(o, px, headY - 6, w, u.boss ? 9 : 5, u.hp / u.maxHp, u.boss ? 0xe0402a : sideCol, false, 0, u.shield / u.maxHp);
-      if (u.boss) o.lineStyle(2, 0xffd27a, 1).strokeRect(px - w / 2 - 2, headY - 8, w + 4, 13);
+      const big = !!u.boss || u.tier === 'boss';
+      const w = big ? 92 : u.tier === 'elite' ? 62 : u.kind === 'totem' ? 40 : 28 + u.radius * 10;
+      this.hpBar(o, px, headY - 6, w, big ? 9 : u.tier === 'elite' ? 7 : 5, u.hp / u.maxHp, big ? 0xe0402a : u.tier === 'elite' ? 0xf0b429 : sideCol, false, 0, u.shield / u.maxHp);
+      if (big) o.lineStyle(2, 0xffd27a, 1).strokeRect(px - w / 2 - 2, headY - 8, w + 4, 13);
+      if (u.tier) {
+        const ac = u.tier === 'elite' ? 0xffd24a : u.tier === 'boss' ? 0xc03cff : 0xb04aff;
+        const k = 0.5 + 0.25 * Math.sin(t * 4 + u.id);
+        o.lineStyle(u.tier === 'boss' ? 4 : 3, ac, k).strokeEllipse(px, py - 2, u.radius * TILE * 2.7, u.radius * TILE * 1.15);
+      }
       drawBadges(o, px, headY + (u.kind === 'totem' && Number.isFinite(u.lifetime) && u.lifetime < 5000 ? 5 : 1), badgesFor(this.world, u, this.eyeMap), t);
       if (u.kind === 'totem' && Number.isFinite(u.lifetime) && u.lifetime < 5000) {
         const k = Math.max(0, Math.min(1, u.lifetime / (u.stats.lifetime ?? 1)));
@@ -1723,8 +1743,9 @@ export class BattleScene extends Phaser.Scene {
     if (this.paused) {
       const c = this.add.container(0, 0).setDepth(20000);
       const bg = this.add.rectangle(GAME_W / 2, GAME_H / 2, GAME_W, GAME_H, 0x22120f, 0.7).setInteractive();
-      const pw = 380, ph = 330;
-      const box = this.add.image(GAME_W / 2, GAME_H / 2 - 20, infoBox(this, pw, ph)).setDisplaySize(pw, ph);
+      const en = !!this.cfg.endless;
+      const pw = 380, ph = en ? 420 : 330;
+      const box = this.add.image(GAME_W / 2, GAME_H / 2 - 20 + (en ? 40 : 0), infoBox(this, pw, ph)).setDisplaySize(pw, ph);
       const title = this.add.text(GAME_W / 2, GAME_H / 2 - 130, 'Tạm dừng', { fontFamily: FONT_TITLE, fontSize: '42px', color: '#fff1dc', stroke: '#22120f', strokeThickness: 3 }).setOrigin(0.5);
       const mk = (y: number, label: string, cb: () => void, tone: 'red' | 'brown') => {
         const b = this.add.container(GAME_W / 2, y, [
@@ -1737,10 +1758,12 @@ export class BattleScene extends Phaser.Scene {
         });
         return b;
       };
-      c.add([bg, box, title, mk(GAME_H / 2 - 30, 'Tiếp tục', () => this.togglePause(), 'red'), mk(GAME_H / 2 + 60, 'Đầu hàng', () => {
+      c.add([bg, box, title, mk(GAME_H / 2 - 30, 'Tiếp tục', () => this.togglePause(), 'red')]);
+      if (en) c.add(mk(GAME_H / 2 + 60, 'Lưu & thoát', () => { this.togglePause(); this.cfg.onLeave?.(); }, 'brown'));
+      c.add(mk(GAME_H / 2 + (en ? 150 : 60), en ? 'Kết thúc lượt' : 'Đầu hàng', () => {
         this.togglePause();
         this.world.surrender(0);
-      }, 'brown')]);
+      }, 'brown'));
       this.pauseUi = c;
     } else {
       this.pauseUi?.destroy();

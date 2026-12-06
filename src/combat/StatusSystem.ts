@@ -96,6 +96,8 @@ export function updateStatuses(w: World, u: Unit, dt: number) {
   if (inRiver) dmgMul *= 1 + RIVER_BONUS.damage;
   const m = modsUnitMul(w, u);
   moveMul *= m.move; atkSpdMul *= m.atkSpd; dmgMul *= m.dmg; takenMul *= m.taken;
+  const x = w.ext?.unitMul?.(w, u);
+  if (x) { moveMul *= x.move; atkSpdMul *= x.atkSpd; dmgMul *= x.dmg; takenMul *= x.taken; }
   u.moveMul = moveMul;
   u.atkSpdMul = Math.max(0.2, atkSpdMul);
   u.dmgMul = dmgMul;
