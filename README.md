@@ -95,3 +95,7 @@ Check sync with `npx tsx scripts/diag/pvp-sync.ts`.
 **Backend:** Supabase free tier (accounts, cloud save, leaderboard, card-request board, PvP matchmaking/results, admin). Schema/RPCs are in `supabase/*.sql`; run in order: phase1, 1b, 1c, 1d, 2, 3, 4, 5, 6, 7, 8-admin-manage, 8-admin-users, 9-admin-v114, 10-admin-card-tiers, 11-admin-maintenance, 12-pvp-events, 13-announce-multi. The publishable (anon) key is meant to be public; never commit service-role keys.
 
 **Conventions:** UI text is Vietnamese. Keep changes small and run tests. Art sources are in `art-src/` (map sheets, portraits); `scripts/build-map-assets.py` regenerates map WebP.
+
+
+## Vô Tận Dạ Hành (v124)
+Endless PvE defence mode. Code in `src/endless/` (config.ts = all balance numbers, blessings.ts, waves.ts, bosses.ts, events.ts, controller.ts, store.ts), UI in `src/ui/EndlessUI.ts`, engine hooks in `src/combat/ext.ts`. Server: `supabase/phase14-endless.sql`. Headless sim: `npx tsx scripts/diag/endless-sim.ts [seed] [level] [maxWave]`.
