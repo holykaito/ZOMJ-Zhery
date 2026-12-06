@@ -234,6 +234,27 @@ async function syncSave(): Promise<void> {
   emit();
 }
 
+/** Fetch + apply admin_ops (gifts) not yet applied to this account. Called on sync and polled while playing. */
+async function applyPendingOps(t: string) {
+  if (!session) return;
+  const pend = await http(`/rest/v1/admin_ops?user_id=eq.${session.uid}&applied_at=is.null&select=id,op,note&order=id`, { token: t });
+  if (!pend?.length) return;
+  // claim first so a retry never applies the same gift twice
+  const ids = pend.map((r: any) => r.id).join(',');
+  const claimed = await http(`/rest/v1/admin_ops?id=in.(${ids})&applied_at=is.null`, {
+    method: 'PATCH', token: t, headers: { Prefer: 'return=representation' }, body: JSON.stringify({ applied_at: new Date().toISOString() }),
+  });
+  const rows = (claimed ?? []) as { op: AdminOp; note: string | null }[];
+  const done = applyOps(rows.map((r) => r.op));
+  if (done.length) { st.notices.push(...rows.map((r, i) => `${done[i] ?? 'cập nhật'}${r.note ? ` (${r.note})` : ''}`)); onGift?.(done); }
+}
+let onGift: ((d: string[]) => void) | null = null;
+export const onAdminGift = (f: (d: string[]) => void) => { onGift = f; };
+/** poll for admin gifts (every few seconds from the UI) */
+export async function pollAdminOps() {
+  try { const t = await token(); if (!t || !session || st.conflict) return; await applyPendingOps(t); emit(); } catch { /* offline */ }
+}
+
 /** Admin flag + pending admin operations (gifts, gold, levels) for this account. */
 async function afterSync() {
   const t = await token();
@@ -241,17 +262,7 @@ async function afterSync() {
   try {
     const pr = await http(`/rest/v1/profiles?user_id=eq.${session.uid}&select=is_admin`, { token: t });
     st.isAdmin = !!pr?.[0]?.is_admin;
-    const pend = await http(`/rest/v1/admin_ops?user_id=eq.${session.uid}&applied_at=is.null&select=id,op,note&order=id`, { token: t });
-    if (pend?.length) {
-      // claim first so a retry never applies the same gift twice
-      const ids = pend.map((r: any) => r.id).join(',');
-      const claimed = await http(`/rest/v1/admin_ops?id=in.(${ids})&applied_at=is.null`, {
-        method: 'PATCH', token: t, headers: { Prefer: 'return=representation' }, body: JSON.stringify({ applied_at: new Date().toISOString() }),
-      });
-      const rows = (claimed ?? []) as { op: AdminOp; note: string | null }[];
-      const done = applyOps(rows.map((r) => r.op));
-      if (done.length) st.notices.push(...rows.map((r, i) => `${done[i] ?? 'cập nhật'}${r.note ? ` (${r.note})` : ''}`));
-    }
+    await applyPendingOps(t);
   } catch { /* phase1b.sql not run yet or offline: ignore */ }
   emit();
   void publishDefense();

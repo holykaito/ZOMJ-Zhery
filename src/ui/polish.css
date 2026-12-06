@@ -427,3 +427,6 @@ body.dragging-card * { touch-action: none; }
 .ann-dots { display: flex; gap: 6px; justify-content: center; }
 .ann-dots i { width: 8px; height: 8px; border-radius: 50%; background: #c9b79a; cursor: pointer; }
 .ann-dots i.on { background: #9f3434; }
+/* admin player card list: level badge + copies readable on the ivory panel */
+.adm .adm-cl-i b.num { background: #2a140f !important; color: #ffe9a8 !important; text-shadow: none !important; font-weight: 800; font-size: 13px; padding: 1px 5px; box-shadow: 0 0 0 1px #ffe9a8 inset; }
+.adm .adm-cl-i small { color: #3a1d14 !important; text-shadow: none !important; font-weight: 700; }

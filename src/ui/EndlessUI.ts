@@ -338,10 +338,10 @@ export class EndlessUI {
       case 'start': if (endlessSave().run) { this.modal = 'confirm'; this.rerender(); } else this.act.start(); break;
       case 'start-yes': this.modal = ''; this.act.start(); break;
       case 'resume': this.act.resume(); break;
-      case 'deck': this.act.chooseDeck(); break;
-      case 'rank': this.act.rank(); break;
-      case 'again': this.act.start(); break;
-      case 'back': this.act.back(); break;
+      case 'deck': this.modal = ''; this.act.chooseDeck(); break;
+      case 'rank': this.modal = ''; this.act.rank(); break;
+      case 'again': this.modal = ''; this.act.start(); break;
+      case 'back': this.modal = ''; this.act.back(); break;
       case 'rules': case 'rewards': this.modal = a; this.rerender(); break;
       case 'close': this.modal = ''; this.rerender(); break;
       case 'next': c?.skipIntermission(); break;

@@ -18,7 +18,7 @@ const thumb = (id: string, extra = '') => `<span class="ct r-${rar(id)}" data-ti
 const RANKS: { k: on.RankKind; label: string; unit: string }[] = [
   { k: 'level', label: 'Cấp độ', unit: 'EXP' }, { k: 'barrier', label: 'Kết giới', unit: 'điểm' }, { k: 'wins', label: 'Chiến thắng', unit: 'trận' },
   { k: 'cards', label: 'Sưu tầm', unit: 'thẻ' }, { k: 'pvp', label: 'PvP', unit: 'điểm' },
-  { k: 'ew' as on.RankKind, label: 'Vô Tận tuần', unit: 'màn' }, { k: 'ea' as on.RankKind, label: 'Vô Tận kỷ lục', unit: 'màn' },
+  { k: 'ea' as on.RankKind, label: 'Vô Tận', unit: 'màn' },
 ];
 const isEn = (k: string) => k === 'ew' || k === 'ea';
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;

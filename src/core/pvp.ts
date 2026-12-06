@@ -11,6 +11,7 @@ export interface PvpMatch {
   id: string; side: 0 | 1; seed: number; oppName: string; oppLevel: number; myLevel: number;
   decks: [string[], string[]]; lv: [number[], number[]]; plv: [number, number];
   botStyle?: PvpBotStyle;
+  botSkill?: number;
   startedAt?: number;
 }
 
@@ -23,15 +24,19 @@ const levelsOf = (deck: string[], lv: number[]) => {
 export const matchLevels = (m: PvpMatch): [Record<string, number>, Record<string, number>] => [levelsOf(m.decks[0], m.lv[0]), levelsOf(m.decks[1], m.lv[1])];
 
 // ------------------------------------------------------------------ matchmaking
-export async function poll(deck: string[], lv: number[], level: number, search: string): Promise<PvpMatch | null> {
+/** AI strength 0..1 from the player's PvP points (1000 = 0.14, 1600+ = 1): smarter, faster, higher-level deck */
+export const botSkill = (rating: number | null | undefined) => Math.max(0, Math.min(1, ((rating ?? 1000) - 900) / 700));
+export async function poll(deck: string[], lv: number[], level: number, search: string, rating?: number | null): Promise<PvpMatch | null> {
   const r = await cloud.api('/rest/v1/rpc/pvp_find', { method: 'POST', body: JSON.stringify({ p_deck: deck, p_lv: lv, p_level: level, p_search: search }) });
   if (!r) return null;
   const startedAt = Date.parse(r.started_at);
   if (r.kind === 'ai') {
     const bot = pvpBot(r.seed);
+    const skill = botSkill(rating);
     const avg = Math.max(1, Math.round(lv.reduce((sum, n) => sum + n, 0) / lv.length));
-    return { id: r.id, side: 0, seed: r.seed, startedAt, oppName: `AI · ${bot.name}`, botStyle: bot.style, oppLevel: level, myLevel: level,
-      decks: [deck, bot.deck], lv: [lv, bot.deck.map(() => avg)], plv: [level, level] };
+    const botLv = Math.min(12, avg + Math.round(skill * 4)); // stronger deck as the player's points rise
+    return { id: r.id, side: 0, seed: r.seed, startedAt, oppName: `AI · ${bot.name}`, botStyle: bot.style, botSkill: skill, oppLevel: level, myLevel: level,
+      decks: [deck, bot.deck], lv: [lv, bot.deck.map(() => botLv)], plv: [level, level] };
   }
   return { id: r.id, side: r.side, seed: r.seed, startedAt, oppName: r.opp_name, oppLevel: r.opp_level, myLevel: r.my_level, decks: [r.deck0, r.deck1], lv: [r.lv0, r.lv1], plv: [r.plv0, r.plv1] };
 }

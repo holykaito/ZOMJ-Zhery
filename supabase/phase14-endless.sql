@@ -70,7 +70,7 @@ grant execute on function public.endless_submit(text, text, bigint, integer, int
 -- Bang xep hang: kind = 'week' (tuan nay) | 'all' (ky luc). Moi tai khoan chi hien ket qua tot nhat.
 -- Thu tu: nhieu dot hon > thoi gian chien dau ngan hon > HP Den Chinh cao hon > dat som hon.
 create or replace function public.endless_board(kind text default 'week', n integer default 50)
-returns table (rank bigint, user_id uuid, name text, avatar text, waves integer, bosses integer, time integer, king_hp integer, at timestamptz,
+returns table (rank bigint, user_id uuid, name text, avatar text, waves integer, bosses integer, "time" integer, king_hp integer, "at" timestamptz,
                ver text, deck_start text[], deck_end text[], history jsonb, blessings jsonb, awake jsonb)
 language sql stable security definer set search_path = public as $$
   with best as (

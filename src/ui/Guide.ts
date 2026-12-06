@@ -31,6 +31,7 @@ export function guideHtml(header: string): string {
       ['Sát thương liên tục', 'Bỏng và Độc gây sát thương đều đặn trong một khoảng thời gian.'],
       ['Sát thương phép', 'Từ thẻ phép và kỹ năng đặc biệt. Đền thường nhận ít hơn, mỗi phép ghi riêng.'],
       ['Công phá', 'Một số thẻ gây sát thương cao gấp nhiều lần lên Đền và Đại linh.'],
+      ['Sát thương chuẩn', 'Bỏ qua khiên, trừ thẳng vào máu.'],
     ])}
     ${sec('Loại mục tiêu', [
       ['Thức thần, Đại linh, Đền', 'Mỗi thẻ ghi rõ nó đánh được loại nào. Có thẻ chỉ đánh Đền và Đại linh.'],
@@ -45,6 +46,12 @@ export function guideHtml(header: string): string {
       ['Hỗn loạn', 'Mất phương hướng, có thể đánh nhầm cả đồng đội.'],
       ['Khóa nội tại', 'Kỹ năng bị động ngừng hoạt động.'],
       ['Đẩy lùi', 'Bị đẩy ra xa vài ô.'],
+      ['Câm lặng', 'Kỹ năng chủ động (thi triển) bị tắt trong vài giây, kỹ năng bị động và đòn đánh thường vẫn hoạt động.'],
+      ['Khiêu khích', 'Bị buộc phải nhắm vào kẻ khiêu khích thay vì mục tiêu thường.'],
+      ['Làm chậm di chuyển', 'Chỉ giảm tốc chạy, không giảm tốc đánh.'],
+      ['Phong ấn thẻ', 'Một thẻ trên tay bạn bị khóa, không thể dùng cho tới khi hết phong ấn (hiện biểu tượng khóa trên thẻ).'],
+      ['Khóa triệu hồi', 'Trong vùng của Diêm Ma, kỹ năng triệu hồi và hồi sinh bị chặn; thả thẻ bằng tay và quái của màn chơi không bị ảnh hưởng.'],
+      ['Phí quỷ hỏa', 'Ngôn Linh làm thẻ kế tiếp của đối thủ đắt thêm 1 quỷ hỏa sau mỗi 3 thẻ họ dùng.'],
       ['Miễn khống chế', 'Vài thẻ chặn được khống chế, như gió hộ thân của Đại Thiên Cẩu (chặn một lần choáng, ngủ, trói, biến hình hoặc hỗn loạn). Đền không bị khống chế.'],
     ])}
     ${sec('Trạng thái khác', [
@@ -54,7 +61,17 @@ export function guideHtml(header: string): string {
       ['Yếu đi / Chịu thêm sát thương', 'Đòn đánh yếu hơn, hoặc nhận thêm sát thương từ mọi nguồn.'],
       ['Tăng công / tốc đánh / tốc chạy / thủ', 'Hiệu ứng tăng cường từ phép và kỹ năng, mất khi hết thời gian. Phép tăng cường và khống chế kéo dài thêm khi thẻ lên cấp.'],
       ['Khiên', 'Hấp thụ một lượng sát thương trước khi tới máu, tự mất sau một thời gian.'],
+      ['Biểu tượng dưới thanh máu', 'Ô vuông = hiệu ứng xấu, hình thoi = hiệu ứng tốt hoặc khiên, hình tròn có chấm = dấu hiệu và lớp chồng (Tà Nhãn, ăn mòn, hỏa hồn, lông Trậm, rắn Bát Kỳ, dấu Hoang, đuôi Khổng Tước...). Càng nhiều chấm càng nhiều lớp.'],
       ['Xem hiệu ứng trong trận', 'Chạm vào một đơn vị trên sân để xem các hiệu ứng đang chịu và thời gian còn lại.'],
+    ])}
+    ${sec('Vô Tận Dạ Hành', [
+      ['Cách chơi', 'Vượt từng màn liên tiếp, mỗi màn địch dùng bộ bài khác nhau. Mỗi 10 màn có Boss, giữa các màn bạn chọn Phúc Linh và được chỉnh đội hình.'],
+      ['Cổng Quỷ Môn', 'Công trình của địch sinh quái. Phá cổng để giảm áp lực.'],
+      ['Phúc Linh và Thức Tỉnh', 'Phúc Linh cộng dồn suốt lượt chơi, không đổi thẻ thật của bạn. Thẻ Thức Tỉnh nhận thêm sức mạnh đặc biệt trong lượt đó.'],
+      ['Xếp hạng', 'Bảng tuần và bảng kỷ lục chỉ giữ thành tích tốt nhất của mỗi người: nhiều màn hơn, rồi thời gian ngắn hơn. Tải lại giữa màn thì không tính xếp hạng.'],
+    ])}
+    ${sec('PvP với máy', [
+      ['Độ khó theo điểm PvP', 'Điểm PvP của bạn càng cao thì AI càng nhanh, khôn hơn và bộ bài của AI có cấp cao hơn. Trận với AI không tính điểm xếp hạng.'],
     ])}
     ${sec('Gợi ý chiến thuật cho bộ bài chuẩn', [
       ['Cân bằng 10 thẻ', 'Khoảng 5 thức thần, 3 đại linh và 2 phép. Có ít nhất một thẻ đỡ đòn, một thẻ đánh từ xa, một thẻ đánh vùng và một thẻ đánh được trên không.'],

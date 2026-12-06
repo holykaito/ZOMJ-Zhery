@@ -102,10 +102,12 @@ export class App {
     setTimeout(() => preloadArt(Object.values(CHEST_ART).flatMap((c) => [c.closed, c.open])), 400);
     cloud.onPulled(() => { if (this.screen !== 'battle' && this.screen !== 'result') this.rerender(); });
     cloud.onCloudChange(() => this.onCloudChange());
+    cloud.onAdminGift((d) => { this.flash = '🎁 Quản trị viên tặng: ' + d.join(', '); setTimeout(() => { this.flash = ''; if (this.screen !== 'battle') this.rerender(); }, 6000); if (this.screen !== 'battle') this.rerender(); });
     void cloud.initCloud();
     const refreshStatus = () => {
       if (document.hidden) return;
       void cloud.refreshGameStatus();
+      if (this.screen !== 'battle') void cloud.pollAdminOps();
       if (this.screen === 'admin') void this.admin.refreshPresence(this.root);
       if (this.screen === 'pvp' && this.pv.phase === 'idle') void this.refreshPvpMissions();
     };
@@ -1364,7 +1366,7 @@ export class App {
     const tick = async () => {
       if (!searching()) return;
       try {
-        const m = await pvp.poll(deck, lv, level, searchId);
+        const m = await pvp.poll(deck, lv, level, searchId, this.pv.rating?.rating);
         failures = 0;
         if (!searching()) return;
         if (m) {
@@ -1600,7 +1602,7 @@ export class App {
     const cfg: BattleConfig = {
       playerDeck: deck, aiDeck: m.decks[1 - me], playerLevels, aiLevels,
       difficulty: 'normal', pvp: isBot ? undefined : { match: m },
-      aiStyle: m.botStyle, seed: m.seed, playerTowerLevel: m.plv[me], aiTowerLevel: m.plv[1 - me],
+      aiStyle: m.botStyle, aiSkill: m.botSkill, seed: m.seed, playerTowerLevel: m.plv[me], aiTowerLevel: m.plv[1 - me],
       showDamageNumbers: d.settings.showDamageNumbers, reducedEffects: d.settings.reducedEffects,
       onAbort: () => { this.stopBattle(); setPerspective(0); this.pv = { ...this.pv, phase: 'idle', msg: 'Hai máy bị lệch trận, trận đấu bị hủy (không tính điểm).' }; this.show('pvp'); },
       onEnd: (r0, world0) => {
@@ -1766,6 +1768,7 @@ export class App {
   }
 
   private endEndless(ctl: EndlessController) {
+    ctl.onCheckpoint = null;
     ctl.finishRun();
     const sum = ctl.summary();
     const pay = settleRun({ waves: sum.waves, elites: sum.elites, bosses: sum.bosses, time: sum.time, kingHp: sum.kingHp, ranked: sum.ranked, ver: sum.ver, deckStart: sum.deckStart, deckEnd: sum.deckEnd });
