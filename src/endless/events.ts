@@ -9,7 +9,7 @@ export const EVENTS: EndlessEventDef[] = [
   { id: 'suykiet', name: 'Linh Lực Suy Kiệt', desc: 'Tốc độ hồi Quỷ Hỏa của bạn giảm 20%.', icon: '🥀', weight: 1 },
   { id: 'diachan', name: 'Đại Địa Chấn', desc: 'Đại Linh mới triển khai giảm 30% thời gian tồn tại.', icon: '🌋', weight: 1 },
   { id: 'camthuat', name: 'Cấm Thuật', desc: 'Phép Thuật tăng 1 cost.', icon: '🚫', weight: 1 },
-  { id: 'thienho', name: 'Thiên Hộ', desc: 'Các Đền của bạn nhận khiên 10% HP tối đa khi bắt đầu đợt.', icon: '🔆', weight: 1 },
+  { id: 'thienho', name: 'Thiên Hộ', desc: 'Các Đền của bạn nhận khiên 10% HP tối đa khi bắt đầu màn.', icon: '🔆', weight: 1 },
   { id: 'quymonthinhno', name: 'Quỷ Môn Thịnh Nộ', desc: 'Cổng Quỷ Môn tăng 30% HP.', icon: '😡', weight: 1 },
   { id: 'linhmonsy', name: 'Linh Môn Suy Yếu', desc: 'Cổng Quỷ Môn giảm 25% HP.', icon: '💔', weight: 1 },
   { id: 'thanhtrihd', name: 'Thành Trì Hắc Ám', desc: 'AI dùng nhiều Đại Linh hơn và Đại Linh AI tăng 15% HP.', icon: '🏚️', weight: 1 },

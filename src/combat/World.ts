@@ -276,6 +276,7 @@ export class World {
   /** Try to play hand slot `slot` at (x, y). Same rules for the player and the AI. */
   playCard(side: 0 | 1, slot: number, x: number, y: number): { ok: boolean; reason?: string } {
     if (this.phase === 'ended') return { ok: false, reason: 'ended' };
+    if (this.ext?.canPlay && !this.ext.canPlay(this, side)) return { ok: false, reason: 'rest' };
     const st = this.sides[side];
     const cardId = st.deck.hand[slot];
     if (!cardId) return { ok: false, reason: 'slot' };
@@ -568,6 +569,7 @@ export class World {
   private onTowerDestroyed(t: Unit) {
     const other = (1 - t.side) as 0 | 1;
     this.emit({ type: 'tower', side: t.side, king: t.isKing });
+    if (this.ext?.towerDown?.(this, t)) return;
     if (t.isKing) {
       this.sides[other].crowns = 3;
       this.end(other, 'king');

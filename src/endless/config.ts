@@ -17,6 +17,8 @@ export const ENDLESS = {
   atkPerWave: 0.03,
   budgetPerWave: 0.03,
   portalHpPerWave: 0.04,
+  /** enemy shrines (3 per stage): HP +6% per stage, level +1 every 5 stages; the enemy's quỷ hỏa regen grows too */
+  towerHpPerWave: 0.06, towerHpBase: 0.7, enemyElixirBase: 0.6, enemyElixirPerWave: 0.03, enemyElixirCap: 1.6,
   /** cost units the AI may spend in wave 1, plus a flat extra every wave (summon density) */
   baseBudget: 9,
   budgetAddPerWave: 2,

@@ -10,7 +10,7 @@ export type FxKind =
 export type BattleEvent =
   | { type: 'damage'; id: number; amount: number; x: number; y: number }
   | { type: 'heal'; id: number; amount: number; x: number; y: number }
-  | { type: 'death'; id: number; x: number; y: number; kind: string; side: number; color: number; flying: boolean }
+  | { type: 'death'; id: number; x: number; y: number; kind: string; side: number; color: number; flying: boolean; gone?: boolean }
   | { type: 'spawn'; id: number }
   | { type: 'attack'; id: number; targetId: number }
   | { type: 'fx'; fx: FxKind; x: number; y: number; r?: number; angle?: number; spread?: number; x2?: number; y2?: number; side?: number; color?: number; delay?: number }

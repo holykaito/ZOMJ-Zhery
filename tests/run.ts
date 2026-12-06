@@ -878,33 +878,29 @@ test('Vô Tận: waves 1-120 generate valid plans (budget, elite / boss on the r
   assert.ok(poolFor(1).shiki.every((d) => d.cost <= 3));
 });
 
-test('Vô Tận: portals regenerate, are protected, never end the wave; one wave plays through and clears once', () => {
+test('Vô Tận: a stage has 3 enemy shrines, no cards or damage during the rest, the main shrine falling clears it once', () => {
   const c = eCtl();
+  const et = () => c.world.units.filter((u) => u.side === 1 && u.kind === 'tower' && u.alive);
+  assert.equal(et().length, 3, 'three shrines already stand during the rest');
+  assert.equal(c.world.playCard(0, 0, 9, 24).reason, 'rest', 'no cards during the rest');
+  const k0 = et().find((u) => u.isKing)!;
+  const hp0 = k0.hp;
+  c.world.damage(null, k0, 500, {});
+  assert.equal(k0.hp, hp0, 'shrines are safe during the rest');
   c.skipIntermission();
   eRun(c, 1);
   assert.equal(c.phase, 'WAVE_ACTIVE');
-  const ps = () => c.world.units.filter((u) => u.cardId === 'portal');
-  assert.equal(ps().length, 2);
-  // kill both portals at once: the wave does not end, units keep waiting in the queue
-  for (const p of ps()) c.world.damage(null, p, 1e9, {});
+  assert.ok(c.world.sides[1].deck.hand.length > 0);
+  // the enemy plays its own cards
+  eRun(c, 30, false);
+  assert.ok(c.world.units.some((u) => u.side === 1 && u.kind !== 'tower'), 'enemy fielded units');
+  // take the main shrine down
+  const king = et().find((u) => u.isKing)!;
+  c.world.damage(null, king, 1e9, {});
   c.world.update(1 / 30);
-  assert.equal(ps().filter((u) => u.alive).length, 0);
-  assert.equal(c.world.phase, 'regular');
-  eRun(c, 3, false);
-  assert.equal(ps().length, 0, 'still down after 3 s');
-  eRun(c, 6, false);
-  assert.equal(ps().length, 2, 'back after ~8 s');
-  const p0 = ps()[0];
-  const before = p0.hp;
-  c.world.damage(null, p0, 500, {});
-  assert.equal(p0.hp, before, 'protected for 3 s after respawn');
-  eRun(c, 4, false);
-  c.world.damage(null, p0, 500, {});
-  assert.ok(p0.hp < before);
-  // play it out
-  eRun(c, 200);
-  assert.ok(c.run.stats.waves >= 1 || c.over, 'wave 1 cleared (or the bot died)');
-  if (c.run.stats.waves >= 1) assert.ok(c.run.wave >= 2 && c.phase !== 'WAVE_ACTIVE', `after clear: ${c.phase} wave ${c.run.wave}`);
+  assert.equal(c.world.phase, 'regular', 'match is not over');
+  assert.ok(c.phase !== 'WAVE_ACTIVE' && c.run.wave === 2 && c.run.stats.waves === 1, `cleared once (${c.phase})`);
+  assert.equal(c.world.units.filter((u) => u.alive && u.side === 1 && u.kind !== 'tower').length, 0, 'enemy army gone');
 });
 
 test('Vô Tận: checkpoint restores the run (deck cycle, towers, blessings, wave, seed) and a mid-wave resume is unranked', () => {

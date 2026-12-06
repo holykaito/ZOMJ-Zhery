@@ -551,7 +551,7 @@ export class BattleHUD {
       this.deselect();
       this.scene.tweens.add({ targets: c, scale: { from: 0.7, to: 1 }, duration: 180, ease: 'Back.easeOut' });
     } else {
-      this.toast(res.reason === 'elixir' ? 'Không đủ quỷ hỏa' : res.reason === 'zone' ? 'Không thể triệu hồi ở đây' : res.reason === 'sealed' ? 'Thẻ đang bị phong ấn' : 'Không thể dùng thẻ');
+      this.toast(res.reason === 'elixir' ? 'Không đủ quỷ hỏa' : res.reason === 'zone' ? 'Không thể triệu hồi ở đây' : res.reason === 'sealed' ? 'Thẻ đang bị phong ấn' : res.reason === 'rest' ? 'Đang nghỉ giữa các màn' : 'Không thể dùng thẻ');
       this.scene.tweens.add({ targets: c, x: this.slots[slot].baseX + 6, duration: 50, yoyo: true, repeat: 2 });
       if (this.dragMoved) this.deselect();
     }
@@ -644,9 +644,9 @@ export class BattleHUD {
   update() {
     const w = this.world, L = this.L;
     const t = Math.max(0, Math.ceil(w.timeLeft));
-    this.timer.setText(`${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`);
+    this.timer.setText(w.ext ? '' : `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`);
     this.timer.setColor(w.phase === 'overtime' ? '#ffc46b' : t <= 10 ? '#ff8a7a' : '#fff1dc');
-    this.phaseText.setText(w.phase === 'overtime' ? 'HIỆP PHỤ · Quỷ hỏa x2' : w.doubleElixir ? 'Quỷ hỏa x2' : '');
+    this.phaseText.setText(w.ext ? '' : w.phase === 'overtime' ? 'HIỆP PHỤ · Quỷ hỏa x2' : w.doubleElixir ? 'Quỷ hỏa x2' : '');
     if (w.sides[ME].crowns !== this.lastCrowns[0] || w.sides[1 - ME].crowns !== this.lastCrowns[1]) {
       this.lastCrowns = [w.sides[ME].crowns, w.sides[1 - ME].crowns];
       this.drawCrowns();
