@@ -774,6 +774,7 @@ export class EndlessController {
     r.clearKingHp = king ? king.hp / king.maxHp : 0;
     this.restorePortals();
     this.retreatT = ENDLESS.retreatSecs;
+    this.retreatIds = new Set(w.units.filter((u) => u.alive && u.side === 0).map((u) => u.id));
     this.note(`Hoàn thành đợt ${n}!`, true);
     this.fire('onWaveCompleted', { n, time: r.clearTime });
     r.steps = [];
@@ -795,8 +796,9 @@ export class EndlessController {
   }
 
   private retreatT = 0;
+  private retreatIds = new Set<number>();
   /** silent removal: no death effects, no kill credit */
-  private leave(u: Unit) { u.hp = 0; u.alive = false; }
+  private leave(u: Unit) { u.hp = 0; u.alive = false; this.world.emit({ type: 'death', id: u.id, x: u.x, y: u.y, kind: u.kind, side: u.side, color: u.color, flying: u.flying }); }
   /** the oldest Shikigami / Đại Linh leave when over the cap */
   private capPlayer() {
     const mine = this.world.units.filter((u) => u.alive && u.side === 0 && (u.kind === 'shikigami' || u.kind === 'totem') && !u.free);
@@ -809,7 +811,7 @@ export class EndlessController {
   private retreat() {
     let keep = ENDLESS.keepAwakened;
     for (const u of this.world.units) {
-      if (!u.alive || u.side !== 0 || (u.kind !== 'shikigami' && u.kind !== 'totem')) continue;
+      if (!u.alive || u.side !== 0 || !this.retreatIds.has(u.id) || (u.kind !== 'shikigami' && u.kind !== 'totem')) continue;
       if (keep > 0 && (this.run.awake[u.srcCard || u.cardId] ?? 0) > 0) { keep--; continue; }
       this.leave(u);
     }

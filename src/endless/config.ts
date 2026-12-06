@@ -9,6 +9,8 @@ export const ENDLESS = {
   prepSecs: 10,
   intermissionSecs: 8,
   /** the AI spends the first part of a wave summoning: [min, max] seconds, grows with the wave */
+  /** a wave is released in batches: one every batchSecs, 3 batches on wave 1 and one more every 4 waves, up to 8 */
+  batchSecs: 10, minBatches: 3, maxBatches: 8, batchEveryWaves: 4,
   spawnSecs: [30, 45] as [number, number],
   // difficulty curve: x(n) = 1 + k * (n - 1)
   hpPerWave: 0.05,
