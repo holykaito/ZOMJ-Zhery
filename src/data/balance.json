@@ -34,13 +34,13 @@
       "description": "Mỗi đòn đánh gây Câm lặng lên thức thần và Đại linh. Nếu mục tiêu là thức thần có {mute_hit.morphChance%} biến hình trong {mute_hit.morphDuration} giây. Kẻ địch trong phạm vi {summon_seal.radius} ô quanh Diêm Ma không thể hồi sinh hoặc tạo ra vật triệu hồi."
     },
     "battrihoa": {
-      "description": "Tạo kết giới giúp bản thân và đồng minh +{butterfly_barrier.haste%} tốc đánh và +{butterfly_barrier.dmg%} sát thương. Khi tử trận hóa thành bướm, sau {butterfly_barrier.eggTime} giây hồi sinh với {butterfly_barrier.revive%} HP, +{butterfly_barrier.rageAtk%} ATK, chuyển sang cận chiến, gây sát thương xung quanh. Hiệu ứng biến đổi chỉ kích hoạt 1 lần."
+      "description": "Tạo kết giới giúp bản thân và đồng minh +{butterfly_barrier.haste%} tốc đánh và +{butterfly_barrier.dmg%} sát thương. Khi tử trận hóa thành bướm, sau {butterfly_barrier.eggTime} giây hồi sinh với {butterfly_barrier.revive%} HP, +{butterfly_barrier.rageAtk%} ATK, chuyển sang cận chiến, gây sát thương xung quanh. Hiệu ứng biến đổi chỉ kích hoạt 1 lần Khi đổi dạng, mỗi đòn đánh hút máu {butterfly_barrier.lifesteal%} sát thương gây ra."
     },
     "quythiet": {
       "description": "Tấn công mục tiêu dưới {executioner.t1%} HP sẽ chém thêm một nhát bằng {executioner.slash%} sát thương; nếu dưới {executioner.t2%} HP sẽ chém vùng, gây {executioner.t1%} sát thương thực cho các mục tiêu."
     },
     "hoang": {
-      "description": "Đánh thường tích tầng tinh tú, đủ {astral.max} tầng sẽ vào trạng thái chiêm tinh {astral.duration} giây: thả {astral.count} thiên thạch quanh bản thân (6 vòng ngoài bán kính bằng tầm đánh, 6 vòng trong), mỗi viên gây {astral.mul%} sát thương vùng. Trong trạng thái chiêm tinh miễn nhiễm tác động từ thẻ phép thuật của đối thủ. Kẻ địch tử trận do thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống."
+      "description": "Đánh thường tích tầng tinh tú, đủ {astral.max} tầng sẽ vào trạng thái chiêm tinh {astral.duration} giây: thả {astral.count} thiên thạch quanh bản thân (6 vòng ngoài bán kính bằng tầm đánh, 6 vòng trong), mỗi viên gây {astral.mul%} sát thương vùng. Khi vào chiêm tinh nhận khiên {astral.shield%} máu tối đa. Trong trạng thái chiêm tinh miễn nhiễm tác động từ thẻ phép thuật của đối thủ. Kẻ địch tử trận do thiên thạch sẽ kéo thêm 1 thiên thạch rơi xuống."
     },
     "sontho": {
       "description": "Đồng minh trong {aura_buff.radius} ô được +{aura_buff.atk%} sát thương và +{aura_buff.move%} tốc chạy."

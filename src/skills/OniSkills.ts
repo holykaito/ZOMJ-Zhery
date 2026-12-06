@@ -258,6 +258,7 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       s.mem.stk = Math.min(s.params.max, (s.mem.stk ?? 0) + 1);
       if (s.mem.stk >= s.params.max) {
         s.mem.on = true; s.mem.until = w.time + s.params.duration; s.mem.k = 0; s.mem.nextAt = w.time;
+        u.shield = Math.max(u.shield, u.maxHp * s.params.shield); u.shieldTime = Math.max(u.shieldTime, s.params.duration + 1);
         w.emit({ type: 'fx', fx: 'reveal', x: u.x, y: u.y, side: u.side, color: 0xb070ff });
       }
     },
@@ -323,6 +324,9 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       w.makeDormant(u, 'egg', s.params.eggTime, u.maxHp * s.params.eggHp, s.params.revive, 'butterfly_barrier');
       u.ghost = true; // butterfly form is just a picture: untargetable, always turns
       return true;
+    },
+    onHit(w, u, s, _t, dealt) {
+      if (s.mem.rage && dealt > 0) w.heal(u, dealt * s.params.lifesteal);
     },
     onRevive(w, u, s) {
       s.mem.rage = true;
