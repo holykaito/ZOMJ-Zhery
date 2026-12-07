@@ -30,7 +30,7 @@ export interface EndlessActions {
 export class EndlessUI {
   private modal: '' | 'rules' | 'rewards' | 'confirm' | 'stats' = '';
   /** result screen data */
-  result: { sum: ReturnType<EndlessController['summary']>; pay: Payout; submitted: boolean | null; rank: string } | null = null;
+  result: { sum: ReturnType<EndlessController['summary']>; pay: Payout; submitted: boolean | null; why?: string; rank: string } | null = null;
   private ctl: EndlessController | null = null;
   private hud: HTMLElement | null = null;
   private host: HTMLElement | null = null;
@@ -133,7 +133,8 @@ export class EndlessUI {
         <div class="en-pay"><span>${COIN} <b class="num">+${p.gold}</b> vàng${p.capped ? ` <i class="muted small">(chạm giới hạn ngày, lẽ ra ${p.goldRaw})</i>` : ''}</span>
         ${p.chests.map((c) => `<span>${chestChip(c.chest)} Mốc màn ${c.wave}</span>`).join('')}</div>
         ${s.ranked ? '' : '<div class="muted small">Lượt này không tính xếp hạng (đã tải lại giữa màn).</div>'}
-        ${r.submitted === false && s.ranked ? '<div class="muted small">Chưa gửi được thành tích lên bảng xếp hạng (cần đăng nhập và chạy phase14-endless.sql).</div>' : ''}</div>
+        ${s.ranked && s.waves < 1 ? '<div class="muted small">Cần hoàn thành ít nhất 1 màn thì thành tích mới được ghi lên bảng xếp hạng.</div>' : ''}
+        ${r.submitted === false && s.ranked ? `<div class="muted small">Chưa gửi được thành tích lên bảng xếp hạng. Lý do: ${esc(r.why ?? '')}</div>` : ''}</div>
       <div class="panel"><b>Phúc Linh đã nhận</b><div class="en-bls">${bl}</div>${aw ? `<b>Thẻ đã Thức Tỉnh</b><div class="en-bls">${aw}</div>` : ''}
         ${s.history.length ? `<b>Chỉnh Đốn Đội Hình</b>${s.history.map((h) => `<div class="small">Sau màn ${h.wave}: thay ${h.replaced} thẻ${h.replaced ? ` (${h.before.filter((id) => !h.after.includes(id)).map(nm).join(', ')} → ${h.after.filter((id) => !h.before.includes(id)).map(nm).join(', ')})` : ''}</div>`).join('')}` : ''}</div>
       <div class="panel"><b>Đóng góp từng thẻ</b>
@@ -338,10 +339,10 @@ export class EndlessUI {
       case 'start': if (endlessSave().run) { this.modal = 'confirm'; this.rerender(); } else this.act.start(); break;
       case 'start-yes': this.modal = ''; this.act.start(); break;
       case 'resume': this.act.resume(); break;
-      case 'deck': this.act.chooseDeck(); break;
-      case 'rank': this.act.rank(); break;
-      case 'again': this.act.start(); break;
-      case 'back': this.act.back(); break;
+      case 'deck': this.modal = ''; this.act.chooseDeck(); break;
+      case 'rank': this.modal = ''; this.act.rank(); break;
+      case 'again': this.modal = ''; this.act.start(); break;
+      case 'back': this.modal = ''; this.act.back(); break;
       case 'rules': case 'rewards': this.modal = a; this.rerender(); break;
       case 'close': this.modal = ''; this.rerender(); break;
       case 'next': c?.skipIntermission(); break;

@@ -32,8 +32,12 @@ export class AIController {
   private seedRand: () => number;
   lastReason = '';
 
-  constructor(public side: 0 | 1, public difficulty: Difficulty = 'normal', seedRand?: () => number, private style?: PvpBotStyle) {
+  constructor(public side: 0 | 1, public difficulty: Difficulty = 'normal', seedRand?: () => number, private style?: PvpBotStyle, skill?: number) {
     this.cfg = AI_DIFFICULTY[difficulty];
+    if (skill !== undefined) {
+      const k = skill, m = (a: number, b: number) => a + (b - a) * k;
+      this.cfg = { reactMin: m(1.3, 0.4), reactMax: m(2.2, 0.7), minGap: m(2.2, 0.85), smart: m(0.5, 1) };
+    }
     const fallback = new Rng(1);
     this.seedRand = seedRand ?? (() => fallback.next());
     this.pushThreshold = 7.5 + this.seedRand() * 2;

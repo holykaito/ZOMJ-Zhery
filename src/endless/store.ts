@@ -89,7 +89,10 @@ export type BoardKind = 'week' | 'all';
 
 /** Send a ranked result; the server checks it is plausible (waves vs. time) and keeps the best per account. */
 export async function submitRun(s: { id: string; ver: string; seed: number; waves: number; bosses: number; time: number; kingHp: number; deckStart: string[]; deckEnd: string[]; history: unknown; blessings: Record<string, number>; awake: Record<string, number>; ranked: boolean }) {
-  if (!ENDLESS.enabled || !s.ranked || s.waves < 1 || !cloud.isUser()) return false;
+  if (!ENDLESS.enabled) return 'Vô Tận đang tắt';
+  if (!s.ranked) return 'lượt không tính xếp hạng';
+  if (s.waves < 1) return 'chưa qua màn nào';
+  if (!cloud.isUser()) return 'chưa đăng nhập tài khoản (đang là khách hoặc offline)';
   const known = new Set(CARDS.map((c) => c.id));
   const clean = (a: string[]) => a.filter((id) => known.has(id));
   try {
@@ -101,7 +104,7 @@ export async function submitRun(s: { id: string; ver: string; seed: number; wave
       }),
     });
     return true;
-  } catch { return false; }
+  } catch (e) { console.warn('endless_submit failed', e); return e instanceof Error ? e.message : String(e); }
 }
 export const fetchBoard = (kind: BoardKind): Promise<BoardRow[]> =>
   cloud.api('/rest/v1/rpc/endless_board', { method: 'POST', body: JSON.stringify({ kind, n: 50 }) });

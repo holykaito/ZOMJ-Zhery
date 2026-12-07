@@ -50,7 +50,7 @@ export class AdminPanel {
   private tierStats?: TierStats | 'loading' | 'error';
   private comboN = 2;
   private combos: Record<number, any[]> = {};
-  private mTab: 'explore' | 'barrier' | 'pvp' = 'explore';
+  private mTab: 'explore' | 'barrier' | 'pvp' | 'pvp2' | 'endless' = 'explore';
   private mHours = 24;
   private ucards: Record<string, { owned?: boolean; level: number; copies: number }> | null = null;
   private ann: { id: number; body: string }[] | undefined;
@@ -282,7 +282,7 @@ export class AdminPanel {
     const sec = (list: AdminMatch[], label: (m: AdminMatch) => string) => {
       const w = list.filter((m) => m.result === 'win').length;
       return `<div class="panel"><div class="row"><b class="grow">Trận gần đây</b><span class="muted small">${list.length} trận · thắng ${w}</span></div>
-        <div class="seg adm-tabs">${(['explore', 'barrier', 'pvp'] as const).map((k) => `<button class="${this.mTab === k ? 'on' : ''}" data-action="adm-mtab" data-v="${k}">${k === 'explore' ? 'Thám hiểm' : k === 'barrier' ? 'Kết giới' : 'PvP'} (${cnt(k)})</button>`).join('')}</div>
+        <div class="seg adm-tabs">${(['explore', 'barrier', 'pvp', 'pvp2', 'endless'] as const).map((k) => `<button class="${this.mTab === k ? 'on' : ''}" data-action="adm-mtab" data-v="${k}">${({ explore: 'Thám hiểm', barrier: 'Kết giới', pvp: 'PvP', pvp2: 'PvP đôi', endless: 'Vô Tận' } as Record<string, string>)[k]} (${cnt(k)})</button>`).join('')}</div>
         <div class="seg adm-tabs">${HRS.map(([h, l]) => `<button class="${this.mHours === h ? 'on' : ''}" data-action="adm-mhrs" data-v="${h}">${l}</button>`).join('')}</div>
         ${list.length ? list.map((m) => row(m, label(m))).join('') : '<div class="muted small">Không có trận nào trong khoảng này (hệ thống lưu mọi trận trong 3 ngày).</div>'}</div>`;
     };
@@ -299,7 +299,9 @@ export class AdminPanel {
       const [, name, lv] = String(m.mode).split('|');
       return name ? `PvP với ${name}${lv ? ` (${lv})` : ''}` : 'PvP';
     };
-    return sec(part(this.mTab), { explore, barrier, pvp: pvpL }[this.mTab]);
+    const pvp2L = (m: AdminMatch) => { const f = String(m.mode).split('|')[1]; return f ? `PvP đôi · đối thủ: ${f}` : 'PvP đôi'; };
+    const endlessL = (m: AdminMatch) => `Vô Tận Dạ Hành · ${String(m.mode).split('|')[1] ?? 0} màn`;
+    return sec(part(this.mTab), { explore, barrier, pvp: pvpL, pvp2: pvp2L, endless: endlessL }[this.mTab]);
   }
 
   // ---- Thống kê

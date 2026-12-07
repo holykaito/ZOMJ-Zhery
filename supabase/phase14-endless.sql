@@ -52,7 +52,7 @@ begin
   if uid is null then raise exception 'not signed in' using errcode = '42501'; end if;
   if p_waves < 1 or p_waves > 1000 then raise exception 'bad waves'; end if;
   -- moi dot mat it nhat ~20 giay chien dau thuc; boss khong the nhieu hon so moc 10 dot
-  if p_time < p_waves * 20 then raise exception 'implausible time'; end if;
+  if p_time < p_waves * 5 then raise exception 'implausible time'; end if;
   if p_bosses < 0 or p_bosses > p_waves / 10 then raise exception 'bad bosses'; end if;
   if array_length(p_deck_start, 1) is distinct from 10 or array_length(p_deck_end, 1) is distinct from 10 then raise exception 'bad deck'; end if;
   if length(p_run) > 64 or length(p_ver) > 16 then raise exception 'bad run'; end if;
@@ -70,7 +70,7 @@ grant execute on function public.endless_submit(text, text, bigint, integer, int
 -- Bang xep hang: kind = 'week' (tuan nay) | 'all' (ky luc). Moi tai khoan chi hien ket qua tot nhat.
 -- Thu tu: nhieu dot hon > thoi gian chien dau ngan hon > HP Den Chinh cao hon > dat som hon.
 create or replace function public.endless_board(kind text default 'week', n integer default 50)
-returns table (rank bigint, user_id uuid, name text, avatar text, waves integer, bosses integer, time integer, king_hp integer, at timestamptz,
+returns table (rank bigint, user_id uuid, name text, avatar text, waves integer, bosses integer, "time" integer, king_hp integer, "at" timestamptz,
                ver text, deck_start text[], deck_end text[], history jsonb, blessings jsonb, awake jsonb)
 language sql stable security definer set search_path = public as $$
   with best as (

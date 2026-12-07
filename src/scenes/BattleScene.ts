@@ -30,6 +30,8 @@ export interface BattleConfig {
   aiTowerLevel?: number;
   seed?: number;
   aiStyle?: PvpBotStyle;
+  /** 0..1 PvP bot strength (scales reaction time, gaps and cleverness) */
+  aiSkill?: number;
   difficulty: Difficulty;
   /** Thám hiểm region rules */
   rules?: MatchRules;
@@ -123,7 +125,7 @@ export class BattleScene extends Phaser.Scene {
       this.sync = new PvpSync(this.world, pv.match.side, pv.match.id);
     } else {
       this.world = new World({ decks: [this.cfg.playerDeck, this.cfg.aiDeck], levels: [this.cfg.playerLevels, this.cfg.aiLevels], seed: this.cfg.seed, rules: this.cfg.rules, towerLevels: [this.cfg.playerTowerLevel, this.cfg.aiTowerLevel] });
-      this.ai = new AIController(1, this.cfg.difficulty, () => this.world.rng.next(), this.cfg.aiStyle);
+      this.ai = new AIController(1, this.cfg.difficulty, () => this.world.rng.next(), this.cfg.aiStyle, this.cfg.aiSkill);
     }
 
     const th = this.cfg.mapTheme ?? 0;
