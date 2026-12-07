@@ -273,6 +273,14 @@ export class World {
   }
 
   // ------------------------------------------------------------------ cards
+  /** Huy Dạ Cơ on the field that can still lend HP in place of missing quỷ hỏa. */
+  debtUnit(side: 0 | 1): Unit | null {
+    for (const u of this.units) {
+      if (u.alive && u.side === side && u.dormant <= 0 && !u.deploying && u.hp > 1) { const s = u.skill('elixir_debt'); if (s && !s.mem.used) return u; }
+    }
+    return null;
+  }
+
   /** Try to play hand slot `slot` at (x, y). Same rules for the player and the AI. */
   playCard(side: 0 | 1, slot: number, x: number, y: number): { ok: boolean; reason?: string } {
     if (this.phase === 'ended') return { ok: false, reason: 'ended' };
@@ -283,7 +291,8 @@ export class World {
     const def = getCard(cardId);
     if (st.sealedSlot === slot && st.sealedUntil > this.time) return { ok: false, reason: 'sealed' };
     const cost = this.costOf(side, cardId);
-    if (st.elixir < cost) return { ok: false, reason: 'elixir' };
+    const debtor = st.elixir < cost ? this.debtUnit(side) : null;
+    if (st.elixir < cost && !debtor) return { ok: false, reason: 'elixir' };
     if (!canDeploy(this, side, def, x, y)) return { ok: false, reason: 'zone' };
     let onBamboo = false;
     if (def.id === 'vannien') {
@@ -293,7 +302,14 @@ export class World {
     const tx = this.elixirTax(1 - side);
     if (this.taxPending[side]) this.taxPending[side] = false;
     else if (tx && ++this.taxCount[side] >= tx.every) { this.taxCount[side] = 0; this.taxPending[side] = true; }
-    st.elixir -= cost;
+    if (debtor) {
+      // Huy Dạ Cơ: pay the missing quỷ hỏa with her own HP (once per Huy Dạ Cơ, never lethal)
+      const sk = debtor.skill('elixir_debt')!, short = cost - st.elixir;
+      debtor.hp = Math.max(1, debtor.hp - Math.min(debtor.maxHp * sk.params.pct * short, debtor.hp - 1));
+      sk.mem.used = true;
+      st.elixir = 0;
+      this.emit({ type: 'fx', fx: 'ring', x: debtor.x, y: debtor.y, r: 1.2, side, color: 0xff4a4a });
+    } else st.elixir -= cost;
     st.elixirSpent += cost;
     st.cardsPlayed++;
     st.cardUses[cardId] = (st.cardUses[cardId] ?? 0) + 1;

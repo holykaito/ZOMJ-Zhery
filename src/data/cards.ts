@@ -745,10 +745,10 @@ export const CARDS: CardDef[] = [
   {
     id: 'huyda', name: 'Huy Dạ Cơ', rarity: 'SSR', type: 'shikigami', cost: 5,
     short: 'Rừng tre sáng quanh mình: bản thân và đồng minh giảm 20% sát thương, có thể nhận quỷ hỏa khi bị đánh.',
-    description: 'Tạo kết giới 3.8 ô quanh bản thân: bản thân và thức thần đồng minh giảm 20% sát thương nhận vào; mỗi khi bị đánh có 20% cơ hội nhận 1 quỷ hỏa (tối đa 1 lần mỗi 0.5s).',
+    description: 'Tạo kết giới 3.8 ô quanh bản thân: bản thân và thức thần đồng minh giảm 20% sát thương nhận vào; mỗi khi bị đánh có 20% cơ hội nhận 1 quỷ hỏa (tối đa 1 lần mỗi 0.5s). Khi Huy Dạ Cơ có mặt, bạn vẫn dùng được thẻ khi thiếu quỷ hỏa: mỗi quỷ hỏa thiếu trừ 15% máu tối đa của Huy Dạ Cơ (chỉ 1 lần, không làm cô ấy chết).',
     color: 0x7fe0c0, accent: 0xfff0a0, glyph: '輝', shape: 'lady',
     unit: unit({ hp: 1000, damage: 80, hitSpeed: 1.3, range: 2, projectileSpeed: 10, targetLayers: GROUND_AIR, radius: 0.45 }),
-    skills: [sk('bamboo_grove', { radius: 3.8, reduce: 0.2, chance: 0.2, cooldown: 0.5 })], role: ['support', 'ranged'],
+    skills: [sk('bamboo_grove', { radius: 3.8, reduce: 0.2, chance: 0.2, cooldown: 0.5 }), sk('elixir_debt', { pct: 0.15 })], role: ['support', 'ranged'],
   },
 
   // ------------------------------------------------------------------ batch 5
@@ -1013,10 +1013,10 @@ export const CARDS: CardDef[] = [
   {
     id: 'daxoa', name: 'Dạ Xoa', rarity: 'SR', type: 'shikigami', cost: 6,
     short: '3 thân cận chiến đánh nhanh, bơi được. Mỗi 3 đòn bắn thêm tia nước 3 ô trước mặt.',
-    description: 'Ba Dạ Xoa cùng ra sân. Sau mỗi 3 đòn đánh sẽ bắn một tia nước gây sát thương tương tự đánh thường ra khoảng cách 3 ô trước mặt.',
+    description: 'Ba Dạ Xoa cùng ra sân. Sau mỗi 3 đòn đánh sẽ bắn một tia nước gây sát thương tương tự đánh thường ra khoảng cách 3 ô trước mặt; đòn cường hóa này còn cho Dạ Xoa một lượng khiên nhỏ với mỗi kẻ địch trúng phải.',
     color: 0x2a8aa0, accent: 0xc8f4ff, glyph: '叉', shape: 'oni',
     unit: unit({ hp: 400, damage: 52, hitSpeed: 0.8, movement: 'water', count: 3, radius: 0.4, mass: 5 }),
-    skills: [sk('water_jet', { every: 3, len: 3, width: 0.5 })], role: ['dps'],
+    skills: [sk('water_jet', { every: 3, len: 3, width: 0.5, shield: 25, shieldTime: 3 })], role: ['dps'],
   },
   {
     id: 'colunghoa', name: 'Cổ Lung Hỏa', rarity: 'R', type: 'shikigami', cost: 2,
@@ -1031,7 +1031,7 @@ export const CARDS: CardDef[] = [
     short: 'Tầm 3.5, đánh khá nhanh, trên không. 40% đánh thêm mục tiêu xung quanh. Đủ 5 con mắt thì phát nổ, 50% giảm 1 quỷ hỏa địch.',
     description: 'Đánh thường ném ra tròng mắt. Khi tấn công có 40% đánh thêm một mục tiêu xung quanh. Mỗi đòn trúng tích một con mắt tím mờ lên mục tiêu; đủ 5 con mắt sẽ hóa mắt tím đậm rồi phát nổ sau 2 giây, gây thêm sát thương lên mục tiêu đó và có 50% làm phe địch mất 1 quỷ hỏa.',
     color: 0x7a2a9a, accent: 0xe0b0ff, glyph: '目', shape: 'spirit',
-    unit: unit({ hp: 430, damage: 46, hitSpeed: 0.9, range: 3.5, projectileSpeed: 11, targetLayers: GROUND_AIR, radius: 0.42 }),
+    unit: unit({ hp: 430, damage: 46, hitSpeed: 0.75, range: 3.5, projectileSpeed: 11, targetLayers: GROUND_AIR, radius: 0.42 }),
     skills: [sk('multi_eye', { chance: 0.4, radius: 2.5, stacks: 5, fuse: 2, mul: 2, elixirChance: 0.5 })], role: ['ranged', 'support'],
   },
   {
@@ -1127,7 +1127,7 @@ export const CARDS: CardDef[] = [
     short: 'Tầm 3.5, trên không. Đánh ném xúc xắc: mỗi chỉ số của địch cao hơn bản thân thì tráo (lần đầu trên mỗi mục tiêu). Mỗi 6s tạo vùng hồ ly hồng: địch bị thương, đồng minh được hồi.',
     description: 'Đánh thường ném ra một cục xúc xắc (xúc xắc xanh và đỏ hiện trên đầu hai bên): tráo chỉ số của bản thân với thức thần địch, chỉ ở lần tấn công đầu tiên lên mỗi mục tiêu: máu tối đa (phần máu đã mất giữ nguyên theo %), sát thương, tốc đánh, tốc chạy. Mỗi chỉ số chỉ được tráo khi của đối phương cao hơn của bản thân. Mỗi 6 giây tạo một vùng hồ ly ở mục tiêu, gây sát thương vùng cho địch và hồi phục cho đồng minh.',
     color: 0xd04a5a, accent: 0x5a8ae0, glyph: '蟬', shape: 'beast',
-    unit: unit({ hp: 520, damage: 48, hitSpeed: 1.1, range: 3.5, projectileSpeed: 9, targetLayers: GROUND_AIR, radius: 0.42 }),
+    unit: unit({ hp: 520, damage: 48, hitSpeed: 1.35, range: 3.5, projectileSpeed: 9, targetLayers: GROUND_AIR, radius: 0.42 }),
     skills: [sk('stat_swap', {}), sk('fox_zone', { interval: 6, radius: 2.2, duration: 2, dmg: 0.6, heal: 0.03 })], role: ['ranged', 'support'],
   },
   {

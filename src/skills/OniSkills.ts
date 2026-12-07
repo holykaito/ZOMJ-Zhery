@@ -163,11 +163,17 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       const ang = datan2(target.y - u.y, target.x - u.x), len = s.params.len;
       w.emit({ type: 'fx', fx: 'cone', x: u.x, y: u.y, r: len, angle: ang, spread: 0.22, side: u.side, color: 0x6fd0ff });
       const dmg = atk(u);
+      let got = 0;
       for (const e of enemiesInRadius(w, u.side, u.x, u.y, len + 0.6, (e) => canTarget(u, e))) {
         const a = datan2(e.y - u.y, e.x - u.x), d = hyp(e.x - u.x, e.y - u.y);
         if (Math.abs(Math.sin(angleDiff(a, ang))) * d > s.params.width + e.radius || d - e.radius > len) continue;
         if (Math.cos(angleDiff(a, ang)) < 0) continue;
         hit(w, u, e, { target: e, damage: dmg });
+        got++;
+      }
+      if (got > 0) {
+        u.shield += s.params.shield * got * hpPowerOf(u);
+        u.shieldTime = Math.max(u.shieldTime, s.params.shieldTime);
       }
     },
   },
@@ -208,6 +214,8 @@ export const ONI_SKILLS: Record<string, SkillImpl> = {
       }
     },
   },
+  // Huy Dạ Cơ: flag read by World.playCard / debtUnit.
+  elixir_debt: {},
   // Ngôn Linh: flag read by World (enemy quỷ hỏa regenerates slower; every 3rd card the next costs +1).
   elixir_tax: {},
   // Ngôn Linh: attackers may be muted when they hit it (3 s cooldown per attacker).

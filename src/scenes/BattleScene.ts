@@ -1721,7 +1721,7 @@ export class BattleScene extends Phaser.Scene {
     const id = st.deck.hand[slot];
     if (!id || w.phase === 'ended') return { ok: false, reason: 'slot' };
     if (st.sealedSlot === slot && st.sealedUntil > w.time) return { ok: false, reason: 'sealed' };
-    if (st.elixir < w.asPlayer(me, sy_.pl, () => w.costOf(me, id)) + sy_.pendingCost) return { ok: false, reason: 'elixir' };
+    if (st.elixir < w.asPlayer(me, sy_.pl, () => w.costOf(me, id)) + sy_.pendingCost && !(w.debtUnit(me) && sy_.pendingCost === 0)) return { ok: false, reason: 'elixir' };
     if (!canDeploy(w, me, getCard(id), x, y)) return { ok: false, reason: 'zone' };
     sy_.submit([0, slot, x, y, id]);
     return { ok: true };
