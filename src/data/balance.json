@@ -22,7 +22,7 @@
       "description": "Mỗi đòn đánh phóng lá bùa bay xa tới {death_glyph.len} ô, gây sát thương cho tất cả kẻ địch trên đường bay. Máu kẻ địch càng thấp thì sát thương càng cao (tối đa +{death_glyph.bonus%} khi gần hết máu)."
     },
     "daxoa": {
-      "description": "Sau mỗi {water_jet.every} đòn đánh sẽ bắn một tia nước gây sát thương ra khoảng cách {water_jet.len} ô trước mặt."
+      "description": "Sau mỗi {water_jet.every} đòn đánh sẽ bắn một tia nước gây sát thương ra khoảng cách {water_jet.len} ô trước mặt, và nhận khiên {water_jet.shield@} với mỗi kẻ địch trúng phải ({water_jet.shieldTime} giây)."
     },
     "ngusoantan": {
       "description": "Chùm mũi tên vàng cắm lại trên sân và giảm {move_slow_hit.value%} tốc chạy của kẻ địch trong {move_slow_hit.duration} giây."
@@ -250,7 +250,7 @@
       "description": "Kẻ địch trúng đòn bị Khóa nội tại trong {silence_on_hit.duration} giây."
     },
     "huyda": {
-      "description": "Tạo kết giới {bamboo_grove.radius} ô quanh bản thân: bản thân và thức thần đồng minh giảm {bamboo_grove.reduce%} sát thương nhận vào; mỗi khi bị đánh có {bamboo_grove.chance%} cơ hội nhận 1 quỷ hỏa (tối đa 1 lần mỗi {bamboo_grove.cooldown}s)."
+      "description": "Tạo kết giới {bamboo_grove.radius} ô quanh bản thân: bản thân và thức thần đồng minh giảm {bamboo_grove.reduce%} sát thương nhận vào; mỗi khi bị đánh có {bamboo_grove.chance%} cơ hội nhận 1 quỷ hỏa (tối đa 1 lần mỗi {bamboo_grove.cooldown}s). Khi Huy Dạ Cơ có mặt, bạn vẫn dùng được thẻ khi thiếu quỷ hỏa: mỗi quỷ hỏa thiếu trừ {elixir_debt.pct%} máu tối đa của Huy Dạ Cơ (chỉ 1 lần, không làm cô ấy chết)."
     },
     "danglung": {
       "description": "Khi chạm kẻ địch sẽ tự phát nổ, gây sát thương cho mọi kẻ địch trong {kamikaze.radius} ô."

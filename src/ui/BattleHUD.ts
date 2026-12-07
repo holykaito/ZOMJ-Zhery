@@ -683,7 +683,7 @@ export class BattleHUD {
       }
       const cost = w.costOf(0, id);
       const sealed = w.ps(ME, ME_PL).sealedSlot === i && w.ps(ME, ME_PL).sealedUntil > w.time;
-      const afford = el >= cost && !sealed;
+      const afford = (el >= cost || !!w.debtUnit(0)) && !sealed;
       sl.dim.clear();
       if (sealed) {
         sl.dim.fillStyle(0x2a1048, 0.78).fillRoundedRect(1, 1, CW - 2, CH - 2, 8);
