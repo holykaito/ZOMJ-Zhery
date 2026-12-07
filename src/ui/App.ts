@@ -1783,7 +1783,7 @@ export class App {
     void submitRun({ id: sum.id, ver: sum.ver, seed: sum.seed, waves: sum.waves, bosses: sum.bosses, time: sum.time, kingHp: sum.kingHp, deckStart: sum.deckStart, deckEnd: sum.deckEnd, history: sum.history, blessings: sum.blessings, awake: sum.awake, ranked: true }).then(async (ok) => {
       const r = this.endlessUi.result;
       if (!r) return;
-      r.submitted = ok;
+      r.submitted = ok === true; r.why = ok === true ? '' : String(ok);
       if (ok) { try { const me = cloud.myUid(); const row = (await fetchEndlessBoard('week')).find((x) => x.user_id === me); r.rank = row ? `#${row.rank} tuần` : '—'; } catch { r.rank = '—'; } } else r.rank = cloud.isUser() ? '—' : 'Chưa đăng nhập';
       if (this.screen === 'endlessres') this.rerender();
     });
