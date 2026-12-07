@@ -101,7 +101,7 @@ export async function submitRun(s: { id: string; ver: string; seed: number; wave
       }),
     });
     return true;
-  } catch { return false; }
+  } catch (e) { console.warn('endless_submit failed', e); return false; }
 }
 export const fetchBoard = (kind: BoardKind): Promise<BoardRow[]> =>
   cloud.api('/rest/v1/rpc/endless_board', { method: 'POST', body: JSON.stringify({ kind, n: 50 }) });

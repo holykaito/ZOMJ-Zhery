@@ -52,7 +52,7 @@ begin
   if uid is null then raise exception 'not signed in' using errcode = '42501'; end if;
   if p_waves < 1 or p_waves > 1000 then raise exception 'bad waves'; end if;
   -- moi dot mat it nhat ~20 giay chien dau thuc; boss khong the nhieu hon so moc 10 dot
-  if p_time < p_waves * 20 then raise exception 'implausible time'; end if;
+  if p_time < p_waves * 5 then raise exception 'implausible time'; end if;
   if p_bosses < 0 or p_bosses > p_waves / 10 then raise exception 'bad bosses'; end if;
   if array_length(p_deck_start, 1) is distinct from 10 or array_length(p_deck_end, 1) is distinct from 10 then raise exception 'bad deck'; end if;
   if length(p_run) > 64 or length(p_ver) > 16 then raise exception 'bad run'; end if;

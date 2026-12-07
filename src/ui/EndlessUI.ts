@@ -133,6 +133,7 @@ export class EndlessUI {
         <div class="en-pay"><span>${COIN} <b class="num">+${p.gold}</b> vàng${p.capped ? ` <i class="muted small">(chạm giới hạn ngày, lẽ ra ${p.goldRaw})</i>` : ''}</span>
         ${p.chests.map((c) => `<span>${chestChip(c.chest)} Mốc màn ${c.wave}</span>`).join('')}</div>
         ${s.ranked ? '' : '<div class="muted small">Lượt này không tính xếp hạng (đã tải lại giữa màn).</div>'}
+        ${s.ranked && s.waves < 1 ? '<div class="muted small">Cần hoàn thành ít nhất 1 màn thì thành tích mới được ghi lên bảng xếp hạng.</div>' : ''}
         ${r.submitted === false && s.ranked ? '<div class="muted small">Chưa gửi được thành tích lên bảng xếp hạng (cần đăng nhập và chạy phase14-endless.sql).</div>' : ''}</div>
       <div class="panel"><b>Phúc Linh đã nhận</b><div class="en-bls">${bl}</div>${aw ? `<b>Thẻ đã Thức Tỉnh</b><div class="en-bls">${aw}</div>` : ''}
         ${s.history.length ? `<b>Chỉnh Đốn Đội Hình</b>${s.history.map((h) => `<div class="small">Sau màn ${h.wave}: thay ${h.replaced} thẻ${h.replaced ? ` (${h.before.filter((id) => !h.after.includes(id)).map(nm).join(', ')} → ${h.after.filter((id) => !h.before.includes(id)).map(nm).join(', ')})` : ''}</div>`).join('')}` : ''}</div>
